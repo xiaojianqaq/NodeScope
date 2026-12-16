@@ -12,7 +12,15 @@
 | Linux x86_64 / ARM64 | 面向 glibc 系统，使用本机浏览器或命令行。已在两种架构的虚拟机中通过离线测试 |
 | macOS Intel / Apple Silicon | 实验性支持。应用包已检查架构和资源，尚缺实机验证，未使用 Apple 开发者证书签名或公证 |
 
-如果不想安装 Python，可在仓库的 **Releases** 中选择匹配系统和架构的运行包。源码压缩包适合下方的安装方式。参见 [Linux 和 macOS 使用说明](docs/posix.md)。
+前往 [下载页面](https://github.com/xiaojianqaq/NodeScope/releases) 选择与系统和处理器对应的运行包。运行包已包含 Python，源码压缩包需要另行安装 Python。
+
+| 下载文件 | 启动方法 |
+| --- | --- |
+| `NodeScope-Windows-x64.zip` | 解压到可写目录，打开 `NodeScope.exe` |
+| `NodeScope-Linux-x86_64.tar.gz` 或 `NodeScope-Linux-ARM64.tar.gz` | 解压后进入 NodeScope 目录，在终端运行 `./NodeScope` |
+| `NodeScope-macOS-AppleSilicon.zip` 或 `NodeScope-macOS-Intel.zip` | 解压后打开 `NodeScope.app`。如果系统拦截，可按下方说明从源码启动 |
+
+下载后可对照同一版本的 `SHA256SUMS.txt` 校验文件。参见 [Linux 和 macOS 使用说明](docs/posix.md)。
 
 首次使用请先试一个节点。不同网络、地区、服务账号和时间可能得到不同结果。报告中的平台地区来自 UnlockTests，检测结果无法保证账号一定可用。请勿公开订阅文件、报告或带有节点信息的截图。
 

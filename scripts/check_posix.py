@@ -89,6 +89,7 @@ def verify(target, directory, sources):
             {
                 "NodeScope/NodeScope.app/Contents/Info.plist",
                 prefix + "python/lib/libpython3.12.dylib",
+                prefix + "licenses/LICENSE-proxy-tools.txt",
                 prefix + SITE + "webview/platforms/cocoa.py",
                 prefix + SITE + "AppKit/__init__.py",
                 prefix + SITE + "WebKit/__init__.py",

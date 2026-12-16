@@ -23,6 +23,7 @@
       "bottle-0.13.5-py2.py3-none-any.whl",
       "typing_extensions-4.15.0-py3-none-any.whl",
       "proxy_tools-0.1.0.tar.gz",
+      "LICENSE-proxy-tools.txt",
       "pywebview-6.2.1-py3-none-any.whl",
       "pyobjc_core-11.1-cp312-cp312-macosx_10_13_universal2.whl",
       "pyobjc_framework_cocoa-11.1-cp312-cp312-macosx_10_13_universal2.whl",
@@ -40,6 +41,7 @@
       "bottle-0.13.5-py2.py3-none-any.whl",
       "typing_extensions-4.15.0-py3-none-any.whl",
       "proxy_tools-0.1.0.tar.gz",
+      "LICENSE-proxy-tools.txt",
       "pywebview-6.2.1-py3-none-any.whl",
       "pyobjc_core-11.1-cp312-cp312-macosx_10_13_universal2.whl",
       "pyobjc_framework_cocoa-11.1-cp312-cp312-macosx_10_13_universal2.whl",
@@ -50,6 +52,10 @@
     ]
   },
   "files": {
+    "LICENSE-proxy-tools.txt": {
+      "url": "https://raw.githubusercontent.com/jtushman/proxy_tools/ccd35a569b95bec271a59890780c7821756c548a/LICENSE.txt",
+      "sha256": "a428fb8a2e762af3eb0a6edbbb88e9b42ccfee80fd9b423958bcacf9b9abbfe4"
+    },
     "cpython-3.12.16+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz": {
       "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
       "sha256": "cd332a11067f6b347839bc5f88a350b0bc00437a1e1db7629d66e03a7d4fba56"

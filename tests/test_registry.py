@@ -59,7 +59,8 @@ class RegistryTests(unittest.TestCase):
 
     def test_explicit_local_import_is_idempotent(self):
         path = registry.install("UnlockTests", self.source)
-        self.assertEqual(path, self.dest / self.spec.file)
+        # A temporary directory may use a Windows short name or a macOS /var alias.
+        self.assertTrue(path.samefile(self.dest / self.spec.file))
         self.assertEqual(path.read_bytes(), self.content)
         self.assertEqual(path, registry.install("UnlockTests"))
         self.download.assert_not_called()
