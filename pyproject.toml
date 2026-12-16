@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nodescope"
+dynamic = ["version"]
+description = "Local, concurrent Clash Verge node diagnostics with UnlockTests"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY.md"]
+requires-python = ">=3.11"
+dependencies = [
+    "certifi>=2024.7.4",
+    "psutil>=5.9,<8",
+    "PyYAML>=6,<7",
+    "urllib3>=2.2,<3",
+]
+
+[project.optional-dependencies]
+desktop = ["pywebview>=6.2,<7"]
+packaging = ["PyInstaller>=6.12,<7", "build>=1.2,<2"]
+dev = ["ruff==0.11.13"]
+
+[project.scripts]
+nodescope = "nodescope.cli:main"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "nodescope.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["nodescope*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"nodescope.assets" = ["region.html", "region.css", "region.js"]
+"nodescope.components" = ["manifest.json"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src"]
+extend-exclude = ["build", "dist"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

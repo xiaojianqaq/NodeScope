@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:; connect-src 'none'"
+    />
+    <title>跨国平台 · Region</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="37" height="37" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="11" fill="#006958" />
+          <g stroke="white" stroke-width="1.45">
+            <circle cx="20" cy="20" r="12" />
+            <ellipse cx="20" cy="20" rx="5.8" ry="12" />
+            <path d="M8 20h24M11 13q9 4 18 0M11 27q9-4 18 0" />
+          </g>
+          <circle cx="29" cy="12" r="4" stroke="#006958" stroke-width="2" fill="#b3ffad" />
+        </svg>
+        <div>
+          <h1>跨国平台 <span>Region</span></h1>
+          <small id="modeline">Clash Verge / /*ENGINE*/</small>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="phase">正在读取</span><button id="reload" class="only">重新读取</button
+        ><button id="folder" class="only">报告目录</button
+        ><button id="endSession" class="only" hidden>退出</button
+        ><button id="export" class="only">导出 ↗</button>
+      </div>
+    </header>
+    <main>
+      <div class="command only">
+        <button id="configure" class="sub">检测项目 <b id="picks"></b> ▾</button>
+        <label><input type="checkbox" id="v4" checked /> IPv4</label
+        ><label><input type="checkbox" id="v6" checked /> IPv6</label>
+        <label class="workers" title="每个节点使用独立的代理连接。若大批超时或限流，可降到 2 个节点。"
+          >并发节点
+          <select id="workers" aria-label="同时检测的节点数量"></select
+        ></label>
+        <label class="timer"
+          >轮询
+          <select id="gap">
+            <option value="0">单次</option>
+            <option value="15">15 分钟</option>
+            <option value="30">30 分钟</option>
+            <option value="60">1 小时</option>
+            <option value="360">6 小时</option>
+            <option value="1440">24 小时</option>
+          </select></label
+        >
+        <div class="fill"></div>
+        <button id="live" title="沿用当前 Clash 分流规则，网站可能走不同的出口">测当前 Clash</button
+        ><button id="subset">检测所选</button><button id="start" class="primary">▶　检测全部</button
+        ><button id="stop" class="stop" hidden>停止检测</button>
+      </div>
+      <div class="meter"><i id="bar"></i></div>
+      <div id="warning" hidden></div>
+      <div class="summary" id="stats"></div>
+      <section class="panel">
+        <div class="nav">
+          <div class="switch">
+            <button data-tab="matrix" class="active">平台地区</button
+            ><button data-tab="ips">出口记录</button
+            ><button data-tab="local">本机诊断 <b id="lc"></b></button>
+          </div>
+          <div class="fill"></div>
+          <div class="filters">
+            <input
+              id="search"
+              placeholder="搜索节点、IP 或 Region"
+              type="search"
+              aria-label="搜索节点、IP 或 Region"
+            /><select id="family">
+              <option value="">双栈</option>
+              <option value="4">IPv4</option>
+              <option value="6">IPv6</option></select
+            ><select id="site">
+              <option value="">全部平台</option></select
+            ><select id="status">
+              <option value="">所有状态</option>
+              <option value="ok">可用</option>
+              <option value="bad">受限或拒绝</option>
+              <option value="region">已返回地区</option>
+              <option value="missing">无地区</option>
+              <option value="dynamic">多个出口</option>
+              <option value="error">异常或超时</option>
+            </select>
+          </div>
+        </div>
+        <div class="scroll" id="scroller">
+          <table>
+            <thead id="head"></thead>
+            <tbody id="body"></tbody>
+          </table>
+          <div id="empty" hidden>无匹配结果</div>
+        </div>
+        <div id="localPanel" hidden></div>
+        <footer>
+          <span id="foot"></span>
+          <div class="fill"></div>
+          <small id="legend"
+            ><i class="ok"></i>可用　<i class="bad"></i>受限　<i class="other"></i
+            >待确认　·　横向滚动查看更多平台，点击节点看明细</small
+          >
+        </footer>
+      </section>
+      <div class="bottom"><span id="msg"></span><span id="profile"></span></div>
+    </main>
+    <dialog id="settings">
+      <form method="dialog">
+        <div class="dtop">
+          <div>
+            <h2>检测项目</h2>
+            <small>勾选要运行的项目，平台和 IP 协议独立选择</small>
+          </div>
+          <button aria-label="关闭">×</button>
+        </div>
+        <div class="content">
+          <div class="line">
+            <label><input id="echo" type="checkbox" checked /> 核对出口 IP 和响应时间</label
+            ><label><input id="retry" type="checkbox" checked /> 跨国组超时重试一次</label
+            ><label
+              >独立连接
+              <select id="samples">
+                <option value="1">1 次</option>
+                <option value="3">3 次</option>
+                <option value="5">5 次</option>
+              </select></label
+            >
+          </div>
+          <div class="line">
+            <label><input id="recover" type="checkbox" checked /> 出口均未确认时，换连接补测一次</label>
+          </div>
+          <p>
+            在主界面选择 1 至 8
+            个并发节点。补测占用一个并发名额，仅用于单次连接采样。已取得出口的节点不会因此重跑。
+          </p>
+          <p>
+            每次平台检测前后核对出口。额外连接只复测 IP。按节点独立解析 A / AAAA
+            记录，未返回的地区保持空白。
+          </p>
+          <div class="line">
+            <h3>流媒体与跨国平台</h3>
+            <div class="fill"></div>
+            <select id="mode">
+              <option value="custom">逐项选择</option>
+              <option value="groups">按官方分组</option>
+            </select>
+          </div>
+          <div id="custom">
+            <div class="line shortcuts">
+              <button type="button" data-preset="four">Gemini · ChatGPT · Netflix · CDN</button
+              ><button type="button" data-preset="quick">常用地区</button
+              ><button type="button" data-preset="all">全部 41 项</button
+              ><button type="button" data-preset="none">清空平台</button>
+            </div>
+            <div class="checks" id="sites"></div>
+            <p>
+              全选调用官方 UnlockTests 跨国组。当前打包版两种协议各返回 41 项状态。网站没有 IPv6
+              入口或未返回地区时，不会用 IPv4 结果补齐。
+            </p>
+          </div>
+          <div id="bygroup" hidden>
+            <div class="checks" id="groups"></div>
+            <p>分组模式调用官方分组，按组内平台执行。仅测指定网站请选「逐项选择」。</p>
+          </div>
+          <h3>本机到节点入口</h3>
+          <div class="line">
+            <label
+              ><input type="checkbox" id="tracert" /> <span id="traceLabel">tracert 逐跳</span></label
+            ><label
+              ><input type="checkbox" id="pathping" />
+              <span id="lossLabel">pathping 延迟与丢包</span></label
+            >
+          </div>
+          <p>只测选中的一个节点入口。结果受本机路由和 TUN 影响，无法反推出服务器回程。</p>
+          <h3>本机诊断 · 每轮独立执行一次</h3>
+          <div id="modules" class="checks two"></div>
+          <div class="line">
+            <label
+              >三网目标
+              <select id="location">
+                <option value="GZ">广州</option>
+                <option value="BJ">北京</option>
+                <option value="SH">上海</option>
+                <option value="CD">成都</option>
+                <option value="ALL">四地</option>
+              </select></label
+            ><label><input type="checkbox" checked id="nearby" /> 测速仅限就近站点</label>
+          </div>
+          <p>
+            上述组件从本机发起，使用当时的网络环境，无法绑定单个订阅节点。风控会向外部数据库查询本机公网
+            IP。首次使用可点击下方按钮，从 GitHub 安装并校验选中的组件。测速会消耗较多流量。
+          </p>
+        </div>
+        <div class="dfoot">
+          <button type="button" id="install">安装所选组件</button
+          ><button type="button" id="onlyLocal">仅跑本机诊断</button>
+          <div class="fill"></div>
+          <button class="primary">完成</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="detail">
+      <div class="dtop">
+        <div>
+          <h2 id="title"></h2>
+          <small id="subtitle"></small>
+        </div>
+        <button onclick="document.getElementById('detail').close()">×</button>
+      </div>
+      <div id="detailbody" class="content"></div>
+    </dialog>
+    <dialog id="download">
+      <form method="dialog">
+        <div class="dtop">
+          <h2>导出本轮报告</h2>
+          <button>×</button>
+        </div>
+        <div class="line content" id="formats"></div>
+      </form>
+    </dialog>
+    <div id="toast" hidden></div>
+    <script type="application/json" id="model">
+      /*MODEL*/
+    </script>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "targets": {
+    "windows-amd64": {
+      "UnlockTests": {
+        "file": "UnlockTests.exe",
+        "sha256": "e49d67e0218aef0b836403bf857d1ccdaa96a7c632ed3a3aeb5432977cdfb4dd",
+        "url": "https://github.com/oneclickvirt/UnlockTests/releases/download/output/ut-windows-amd64"
+      },
+      "securityCheck": {
+        "file": "securityCheck.exe",
+        "sha256": "52ac15450a91e7a481e3bd77a374257ea0083dbcdd908d92c639a12801a4aa6c",
+        "url": "https://github.com/oneclickvirt/securityCheck/releases/download/output/securityCheck-windows-amd64"
+      },
+      "portchecker": {
+        "file": "portchecker.exe",
+        "sha256": "3517323d39dec1c1e952c883ed7b0f15fe83e229daf7dbaa790013288e20be7c",
+        "url": "https://github.com/oneclickvirt/portchecker/releases/download/output/portchecker-windows-amd64"
+      },
+      "speedtest": {
+        "file": "speedtest.exe",
+        "sha256": "130c7ff56e04b4efc33657766221fc428fd6f9888a45fd937b6c13b17bfc4916",
+        "url": "https://github.com/oneclickvirt/speedtest/releases/download/output/speedtest-windows-amd64"
+      },
+      "nt3": {
+        "file": "nt3.exe",
+        "sha256": "6f5f85cdefa92823ed8e955bf564249784ae33923e6e446329be8b532cf55c95",
+        "url": "https://github.com/oneclickvirt/nt3/releases/download/output/nt3-windows-amd64"
+      },
+      "backtrace": {
+        "file": "backtrace.exe",
+        "sha256": "60b3627dbf678b2dd92ce0ff0e9cc1d0f5bdd7a1244f7dc2fde89a495ebb82fb",
+        "url": "https://github.com/oneclickvirt/backtrace/releases/download/output/backtrace-windows-amd64"
+      },
+      "basics": {
+        "file": "basics.exe",
+        "sha256": "6e1ce319b28e8341ba54bac2bf5a16dd97f036cf3ea71571647b6095d6fd593e",
+        "url": "https://github.com/oneclickvirt/basics/releases/download/output/basics-windows-amd64.exe"
+      }
+    },
+    "linux-amd64": {
+      "UnlockTests": {
+        "file": "UnlockTests",
+        "sha256": "b42b8dc633de05ee8673de3dde491df8b60c276f02b11d48f6b0fb1df93dcd5f",
+        "url": "https://github.com/oneclickvirt/UnlockTests/releases/download/output/ut-linux-amd64"
+      },
+      "securityCheck": {
+        "file": "securityCheck",
+        "sha256": "d0167485cbc858ce5f28f32123c4e89632fc589754e9abbfeb1d695eaf913725",
+        "url": "https://github.com/oneclickvirt/securityCheck/releases/download/output/securityCheck-linux-amd64"
+      },
+      "portchecker": {
+        "file": "portchecker",
+        "sha256": "8af61ce659d17cd62326b2a1c72f4081db514ab062ee71b258e5b5495691f15f",
+        "url": "https://github.com/oneclickvirt/portchecker/releases/download/output/portchecker-linux-amd64"
+      },
+      "speedtest": {
+        "file": "speedtest",
+        "sha256": "1f7015559cd62d57fe7bcff8265c9caafd2897f13ac44a4d5e5cb0b961bcebe4",
+        "url": "https://github.com/oneclickvirt/speedtest/releases/download/output/speedtest-linux-amd64"
+      },
+      "nt3": {
+        "file": "nt3",
+        "sha256": "566a3868f03ac2758f17b4a9a170296ad1dcff50b8099f4f98e20f1a914c5ba9",
+        "url": "https://github.com/oneclickvirt/nt3/releases/download/output/nt3-linux-amd64"
+      },
+      "backtrace": {
+        "file": "backtrace",
+        "sha256": "bca69550e85648a5e110492af677c0565a47c8033fe377b52981c86a0592126b",
+        "url": "https://github.com/oneclickvirt/backtrace/releases/download/output/backtrace-linux-amd64"
+      },
+      "basics": {
+        "file": "basics",
+        "sha256": "ff55652047a35f49cfb3bf5f906736d2dbf55b8a2ed55dc81690ef106148c29a",
+        "url": "https://github.com/oneclickvirt/basics/releases/download/output/basics-linux-amd64"
+      }
+    },
+    "linux-arm64": {
+      "UnlockTests": {
+        "file": "UnlockTests",
+        "sha256": "9e8239d702d67cd945133a125eab3969b5c35b38da3b58db47a47c4c2f6803c1",
+        "url": "https://github.com/oneclickvirt/UnlockTests/releases/download/output/ut-linux-arm64"
+      },
+      "securityCheck": {
+        "file": "securityCheck",
+        "sha256": "b0c8e3e6f8fb6e43a040799c4a504f04355c505fbe687aa647fc4e037a1d8cfe",
+        "url": "https://github.com/oneclickvirt/securityCheck/releases/download/output/securityCheck-linux-arm64"
+      },
+      "portchecker": {
+        "file": "portchecker",
+        "sha256": "40d2f89fb595e4e45bb3069795a618e7b97ec62747b9a8e0bed58f299114eeb0",
+        "url": "https://github.com/oneclickvirt/portchecker/releases/download/output/portchecker-linux-arm64"
+      },
+      "speedtest": {
+        "file": "speedtest",
+        "sha256": "f16f0da1ad9ba93c583f184c8f38a4153a22fbe02b364cb8d9e4fc38141088f7",
+        "url": "https://github.com/oneclickvirt/speedtest/releases/download/output/speedtest-linux-arm64"
+      },
+      "nt3": {
+        "file": "nt3",
+        "sha256": "5469cba84ded2db2ba5c57bfa7bf01de810bee783370168198fb86d6521b41cc",
+        "url": "https://github.com/oneclickvirt/nt3/releases/download/output/nt3-linux-arm64"
+      },
+      "backtrace": {
+        "file": "backtrace",
+        "sha256": "c173d457f1fa6ca6c1ae24703fef371e9db43c2f77e4c3c5ab82c3ed76ccdb53",
+        "url": "https://github.com/oneclickvirt/backtrace/releases/download/output/backtrace-linux-arm64"
+      },
+      "basics": {
+        "file": "basics",
+        "sha256": "c4b8828d86abb77d61c97ac82d3b9def0d6f93b4e0db45e1acfbcb285528dc37",
+        "url": "https://github.com/oneclickvirt/basics/releases/download/output/basics-linux-arm64"
+      }
+    },
+    "darwin-amd64": {
+      "UnlockTests": {
+        "file": "UnlockTests",
+        "sha256": "c028091ee62cfec88fe8c34b99b4e7a829a8fc158634a74933ccdfd4beb65083",
+        "url": "https://github.com/oneclickvirt/UnlockTests/releases/download/output/ut-darwin-amd64"
+      },
+      "securityCheck": {
+        "file": "securityCheck",
+        "sha256": "cf15b3e8d91f2acfc4550dbac2b43695c2e72817fb897c90cc6c84839592bc72",
+        "url": "https://github.com/oneclickvirt/securityCheck/releases/download/output/securityCheck-darwin-amd64"
+      },
+      "portchecker": {
+        "file": "portchecker",
+        "sha256": "6e476196c6beeb95da16cbb5445ee432d87ed816049c13c1fdda33317244d22a",
+        "url": "https://github.com/oneclickvirt/portchecker/releases/download/output/portchecker-darwin-amd64"
+      },
+      "speedtest": {
+        "file": "speedtest",
+        "sha256": "a7b723f1d202ae43bf5d375d70dfa836b215eb27598d4ea5cdd1d861bcc24f69",
+        "url": "https://github.com/oneclickvirt/speedtest/releases/download/output/speedtest-darwin-amd64"
+      },
+      "nt3": {
+        "file": "nt3",
+        "sha256": "a4764414336db93f881f5876a163d7d3da9858867781bc25cf21892e1956268f",
+        "url": "https://github.com/oneclickvirt/nt3/releases/download/output/nt3-darwin-amd64"
+      },
+      "backtrace": {
+        "file": "backtrace",
+        "sha256": "221b054b1b6f3030516037f547fa8053607bf6f467c4efbac15e2ed613cf6b4c",
+        "url": "https://github.com/oneclickvirt/backtrace/releases/download/output/backtrace-darwin-amd64"
+      },
+      "basics": {
+        "file": "basics",
+        "sha256": "99de1aec10edfdc6667f898f818ee16e3dd8144ec9c64b08541a308677e65180",
+        "url": "https://github.com/oneclickvirt/basics/releases/download/output/basics-darwin-amd64"
+      }
+    },
+    "darwin-arm64": {
+      "UnlockTests": {
+        "file": "UnlockTests",
+        "sha256": "a4045cde05467b8d431407e70e4124adffd040073d08dd069a678b9f9825d7a2",
+        "url": "https://github.com/oneclickvirt/UnlockTests/releases/download/output/ut-darwin-arm64"
+      },
+      "securityCheck": {
+        "file": "securityCheck",
+        "sha256": "4ad63688a3110dde1c881fc5446a3075f6b9407664f0bd4109969193e2ee4b14",
+        "url": "https://github.com/oneclickvirt/securityCheck/releases/download/output/securityCheck-darwin-arm64"
+      },
+      "portchecker": {
+        "file": "portchecker",
+        "sha256": "2e739f245faa533fee346e579d9cf87fc75d6ff8958753dd3d3523f8c05baa0d",
+        "url": "https://github.com/oneclickvirt/portchecker/releases/download/output/portchecker-darwin-arm64"
+      },
+      "speedtest": {
+        "file": "speedtest",
+        "sha256": "4dac6f6409e85d96993c2626e83d6c3d94bfde38555e02534817dfa9c4235fdf",
+        "url": "https://github.com/oneclickvirt/speedtest/releases/download/output/speedtest-darwin-arm64"
+      },
+      "nt3": {
+        "file": "nt3",
+        "sha256": "a7eaf9029bce8de0c4d029f2e1d8cd2852f11123be6d069cc5ac756479263848",
+        "url": "https://github.com/oneclickvirt/nt3/releases/download/output/nt3-darwin-arm64"
+      },
+      "backtrace": {
+        "file": "backtrace",
+        "sha256": "3d4cfcaf662a72136d9e5f1240bec74ffcc4866cd39be6e29f8f61e73e8823b4",
+        "url": "https://github.com/oneclickvirt/backtrace/releases/download/output/backtrace-darwin-arm64"
+      },
+      "basics": {
+        "file": "basics",
+        "sha256": "90854e5866370352631f88b536b56c958f6baa59aad73c321a962dbe6e381243",
+        "url": "https://github.com/oneclickvirt/basics/releases/download/output/basics-darwin-arm64"
+      }
+    }
+  }
+}
