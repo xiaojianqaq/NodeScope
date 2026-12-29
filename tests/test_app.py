@@ -15,8 +15,7 @@ from unittest.mock import Mock, patch
 
 from test_data import node
 
-from nodescope import __version__
-from nodescope import cli, wiring
+from nodescope import __version__, cli, wiring
 from nodescope.components import registry
 from nodescope.core.controller import ScanController
 from nodescope.core.models import Problem, Profile, row

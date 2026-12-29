@@ -2,7 +2,7 @@
 
 NodeScope 在本机读取 Clash Verge Rev 当前已应用的订阅，隔离检测代理节点的 IPv4、IPv6 出口和跨国平台访问情况。桌面界面和命令行共用同一套检测调度器，报告保存在本机，可导出 HTML、CSV、TXT 和 JSON。
 
-**0.2.0 Beta 2 · [MIT](LICENSE)**　软件不提供代理节点。批量检测需要本机已安装 Clash Verge Rev、应用订阅，并能使用 Mihomo 内核。
+**0.2.0 Beta 3 · [MIT](LICENSE)**　软件不提供代理节点。批量检测需要本机已安装 Clash Verge Rev、应用订阅，并能使用 Mihomo 内核。
 
 ## 主要功能
 
