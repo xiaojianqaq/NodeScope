@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from test_data import SYNTHETIC_COUNT, node
 
+from nodescope import __version__
 from nodescope import wiring
 from nodescope.core.controller import ScanController
 from nodescope.core.models import row
@@ -32,6 +33,7 @@ class ControllerTests(unittest.TestCase):
             b.wait(5)
             self.assertEqual(b.state()["count"], SYNTHETIC_COUNT)
             self.assertEqual(b.state()["phase"], "done")
+            self.assertEqual(b.state()["app_version"], __version__)
             self.assertFalse(b.start("selected", [SYNTHETIC_COUNT], {"sites": []}))
             b.wait(5)
             self.assertEqual(len(b.snapshot()["rows"]), 1)

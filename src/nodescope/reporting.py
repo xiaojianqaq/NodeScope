@@ -7,11 +7,11 @@ import sys
 from datetime import datetime
 from importlib.resources import files
 
-from . import assets
+from . import __version__, assets
 from .components import bundle
 from .components.security_vm import available as security_available
 from .components.security_vm import embedded as security_embedded
-from .core.catalog import DEFAULT, ENGINE, GLOBE, GROUPS, LABEL, MODULES
+from .core.catalog import DEFAULT, GLOBE, GROUPS, LABEL, MODULES
 from .core.options import DEFAULT_WORKERS, MAX_WORKERS
 
 ASSETS = files(assets)
@@ -44,7 +44,7 @@ def page(snapshot=None, *, browser=False):
         (ASSETS / "region.html")
         .read_text("utf8")
         .replace("connect-src 'none'", "connect-src 'self'" if browser else "connect-src 'none'")
-        .replace("/*ENGINE*/", ENGINE)
+        .replace("/*VERSION*/", __version__)
         .replace("/*STYLE*/", (ASSETS / "region.css").read_text("utf8"))
         .replace("/*APP*/", (ASSETS / "region.js").read_text("utf8"))
         .replace("/*MODEL*/", raw)
@@ -65,7 +65,7 @@ def report(snapshot, fmt):
     if fmt == "json":
         return json.dumps(snapshot, ensure_ascii=False, indent=2).encode("utf8")
     txt = [
-        "NodeScope · Region  |  " + ENGINE,
+        f"NodeScope · Region  |  {__version__}",
         snapshot["when"],
         "Region 和 CDN 分列。当前分流依据实际规则，IP 回显不代表所有平台均使用该 IP。",
     ]

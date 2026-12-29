@@ -8,6 +8,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from .. import __version__
 from .catalog import ENGINE, MODULES
 from .models import Problem, now, row
 from .options import DEFAULT_WORKERS, MAX_WORKERS, network_budget, options
@@ -135,6 +136,7 @@ class ScanController:
                 "options": self._options,
                 "scope": self._scope,
                 "engine": ENGINE,
+                "app_version": __version__,
                 "saved": self._folder.is_dir(),
             }
 

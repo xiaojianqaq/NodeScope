@@ -366,7 +366,7 @@ function init() {
     data = cfg.snapshot;
     if (data.options?.nodeSecurity && !data.options.sites?.length && !data.options.groups?.length)
       tab = "security";
-    $("modeline").textContent = "离线报告  /  " + data.when;
+    $("picks").textContent = "离线报告  /  " + data.when;
     if (!data.rows.length) tab = "local";
     draw();
   } else if (localClient || window.pywebview?.api) connect();

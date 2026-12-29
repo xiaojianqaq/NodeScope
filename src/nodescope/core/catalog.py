@@ -1,6 +1,6 @@
 """Public identifiers shared by UI, CLI and component adapters."""
 
-ENGINE = "UnlockTests v0.0.60"
+ENGINE = "UnlockTests"
 MODULES = {
     "securityCheck": "本机 IP 纯净度",
     "speedtest": "网速测试",

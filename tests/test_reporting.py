@@ -7,7 +7,7 @@ from pathlib import Path
 
 from test_data import EXAMPLE, node
 
-from nodescope import reporting
+from nodescope import __version__, reporting
 from nodescope.components import unlocktests as ut
 from nodescope.core.models import row
 
@@ -59,6 +59,9 @@ class ReportingTests(unittest.TestCase):
         r["stacks"] = {"4": s}
         d = dict(rows=[r], round=1, local={"securityCheck": "IPV4 ASN : TEST"}, when="2026-12-14")
         data = reporting.report(d, "html").decode()
+        self.assertIn(f'<small id="appVersion">{__version__}</small>', data)
+        txt = reporting.report(d, "txt").decode("utf-8-sig")
+        self.assertTrue(txt.startswith(f"NodeScope · Region  |  {__version__}"))
         self.assertNotIn("xxxx-credential", data)
         self.assertNotIn("=test </script>", data)
         rows = list(csv.reader(io.StringIO(reporting.report(d, "csv").decode("utf-8-sig"))))

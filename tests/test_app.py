@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 
 from test_data import node
 
+from nodescope import __version__
 from nodescope import cli, wiring
 from nodescope.components import registry
 from nodescope.core.controller import ScanController
@@ -76,8 +77,9 @@ class ApplicationTests(unittest.TestCase):
             [sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=15
         )
         self.assertGreater(int(result.stdout), 10000)
-        for marker in ("/*MODEL*/", "/*STYLE*/", "/*APP*/", "/*ENGINE*/"):
+        for marker in ("/*MODEL*/", "/*STYLE*/", "/*APP*/", "/*VERSION*/"):
             self.assertNotIn(marker, page())
+        self.assertIn(__version__, page())
 
     def test_doctor_never_loads_profile_and_reports_missing_primary(self):
         with (
