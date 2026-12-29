@@ -4,6 +4,8 @@
 
 **0.2.0 Beta 1 · [MIT](LICENSE)**　适合使用 Clash Verge Rev 的桌面用户。软件不提供代理节点。批量扫描需要你在自己的设备上安装 Clash Verge Rev、应用订阅，并能使用 Mihomo 内核。外部检测工具按需下载和校验。
 
+本机 securityCheck 查询电脑当前出口，首次选用时自动安装。另有 Windows x64 [逐节点风控实验](docs/security-vm.md)，可对每个节点的 IPv4 和 IPv6 分别检查欺诈得分、滥用得分、代理标记和使用类型。单文件自动安装实验版只供本地验证，未随 GitHub 发布。
+
 ## 选择版本
 
 | 环境 | 可用范围 |
@@ -46,8 +48,8 @@ python3 -m venv .venv
 
 ### 开始检测
 
-1. 点击「检测项目」，可选择默认的 41 项，也可以只选 Gemini、ChatGPT、Netflix 和 Netflix CDN。
-2. 首次使用点击「安装所选组件」，确认后从清单中的 GitHub 地址下载。也可用下方的本地导入命令。仅检测出口无需安装 UnlockTests。
+1. 在主界面勾选「IP 纯净度」或「网站解锁」。点右上角「检测设置」可选择网站、检查本机网络和调整重试次数。默认选择 41 项网站检测。
+2. 本地 Windows 全组件版 `NodeScope-Full.exe` 会自动准备所选工具。常规版首次使用平台检测，请在设置中点击「安装所选组件」安装 UnlockTests。启动本机 securityCheck 时若缺少组件，会自动从清单中的 GitHub 地址下载并校验。也可使用本地导入命令。
 3. 先选一两个节点点击「检测所选」。确认结果后再点击「检测全部」。并发默认 4，范围为 1 到 8。遇到限流或大量超时，可降低并发。
 4. 通过「报告目录」查看本轮文件。HTML 可离线打开。若开启定时轮询，程序会在本轮保存后等待设定时间，再重新读取订阅。
 
@@ -86,13 +88,16 @@ python -m nodescope --install UnlockTests securityCheck --source "D:\tools\verif
 
 ## 如何看报告
 
+主界面和离线 HTML 中，一个节点占一行，IPv4 和 IPv6 并排显示。相同的网站结果合并显示，不同的结果用 v4、v6 标出。点击节点可查看所有出口记录。CSV 和 JSON 保留按协议区分的明细，便于继续分析。
+
 | 字段 | 含义 |
 | --- | --- |
 | 出口回显 | 在采样时观察到的公网地址。动态出口可能随目标变化 |
+| 节点 IP 纯净度 | 各协议只查第一次有效回显的公网地址。出口变化或仅有一次回显时仍保留有效结果，详情可查看查询 IP |
 | Region | UnlockTests 返回的服务地区。空白表示组件未提供地区 |
 | CDN | 内容分发节点或区域代码，单独记录 |
 | 状态 | 保留可用、受限、超时等原始状态。无法确认出口时会注明跳过的协议 |
-| 本机诊断 | securityCheck、测速、三网等从本机发起，结果受系统路由和 TUN 影响 |
+| 本机检测 | 纯净度、测速、运营商线路等从本机发起，结果受系统路由和 TUN 影响 |
 | 节点入口路由 | 本机到选中节点入口的路径，无法推断代理服务器的真实回程 |
 
 批量检测为每个节点启动独立的 Mihomo 进程，不切换 Clash 的当前策略。TUN 已启用但找不到物理出口时会停止，避免重复代理。「测当前 Clash」可能让不同网站走不同出口，此模式的 v4 / v6 表示请求模式。
@@ -120,6 +125,6 @@ python scripts/source_archive.py --check
 python scripts/source_archive.py
 ```
 
-最后一条命令按文件白名单生成 `dist/NodeScope-source.zip`。在 Windows 上构建桌面程序时使用 `python -m pip install ".[desktop,packaging]"` 和 `python scripts/build_windows.py`，产物在 `dist/NodeScope.exe`。桌面程序不内置检测组件。
+最后一条命令按文件白名单生成 `dist/NodeScope-source.zip`。在 Windows 上构建桌面程序时使用 `python -m pip install ".[desktop,packaging]"` 和 `python scripts/build_windows.py`，产物在 `dist/NodeScope.exe`。常规构建不内置检测组件。
 
 阅读 [架构与移植说明](docs/architecture.md)、[开发指南](CONTRIBUTING.md) 和 [第三方组件说明](THIRD_PARTY.md)。项目尚未发布到软件包仓库，请从本地目录安装。

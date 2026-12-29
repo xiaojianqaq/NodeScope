@@ -1,4 +1,4 @@
-"""Explicit, digest-pinned external tools. Lookup never downloads or executes code."""
+"""Digest-pinned tools. Only explicit installation and selected scans may install."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from ..core.catalog import MODULES
 from ..core.models import Problem
 from ..paths import component_home
 from ..platforms import platform_key
+from . import bundle
 
 MAX_BYTES = 35 * 1024 * 1024
 
@@ -75,7 +76,7 @@ def component(name: str) -> Path:
     try:
         if not path.exists():
             raise Problem(
-                f"{name} 未安装。请在「检测项目」安装，或运行 nodescope --install {name}。"
+                f"{name} 未安装。请在「检测设置」安装，或运行 nodescope --install {name}。"
             )
         if not _matches(path, spec):
             raise Problem(f"{name} 校验失败，已拒绝运行。")
@@ -102,14 +103,17 @@ def _read_source(spec: Artifact, source: Path | None) -> bytes:
 
 
 def install(name: str, source: Path | None = None) -> Path:
-    """An explicit install is the only network-enabled operation in this module."""
+    """Prefer the embedded copy unless an explicit import source was specified."""
     spec = artifact(name)
     folder = component_home()
     path = folder / spec.file
     try:
         if path.exists() or path.is_symlink():
             return component(name)
-        payload = _read_source(spec, source)
+        if source is None and name in bundle.NATIVE and bundle.included():
+            payload = bundle.native(name, spec.file, MAX_BYTES)
+        else:
+            payload = _read_source(spec, source)
         if len(payload) > MAX_BYTES or hashlib.sha256(payload).hexdigest() != spec.sha256:
             raise Problem(f"{name} 与清单摘要不符，未安装。请核对上游版本。")
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -128,3 +132,10 @@ def install(name: str, source: Path | None = None) -> Path:
         return component(name)
     except OSError:
         raise Problem(f"{name} 安装失败，请检查来源及目录权限。") from None
+
+
+def prepare_for_scan(name: str) -> Path:
+    """Only extract a bundled tool after its check is selected."""
+    if name == "securityCheck" or (name in bundle.NATIVE and bundle.included()):
+        return install(name)
+    return component(name)

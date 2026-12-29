@@ -18,3 +18,4 @@ class Services:
     probe_node: Callable[[Profile, Node | None, str, dict, Event], dict]
     diagnose: Callable[[str, list[int], Event, str, bool], str]
     save_reports: Callable[[Path, dict], str]
+    ensure_security: Callable[[], Path] | None = None

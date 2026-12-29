@@ -8,16 +8,27 @@ from datetime import datetime
 from importlib.resources import files
 
 from . import assets
+from .components import bundle
+from .components.security_vm import available as security_available
+from .components.security_vm import embedded as security_embedded
 from .core.catalog import DEFAULT, ENGINE, GLOBE, GROUPS, LABEL, MODULES
 from .core.options import DEFAULT_WORKERS, MAX_WORKERS
 
 ASSETS = files(assets)
+BASIS = {"consistent": "多次回显一致", "first": "出口变化，取首个 IP", "single": "单次回显"}
 
 
 def page(snapshot=None, *, browser=False):
     browser = bool(browser and snapshot is None)
     data = {
         "browser": browser,
+        "offlineTools": snapshot is None and bundle.included(),
+        "embeddedVM": snapshot is None and security_embedded(),
+        "hasSecurity": (
+            bool(snapshot.get("options", {}).get("nodeSecurity"))
+            if snapshot
+            else security_available()
+        ),
         "unix": sys.platform in ("linux", "darwin"),
         "globe": GLOBE,
         "labels": LABEL,
@@ -60,6 +71,25 @@ def report(snapshot, fmt):
     ]
     stream = io.StringIO(newline="")
     writer = csv.writer(stream)
+    security = any(
+        "security" in s for n in snapshot["rows"] for s in n["stacks"].values()
+    ) or snapshot.get("options", {}).get("nodeSecurity")
+    security_columns = (
+        [
+            "逐节点风控",
+            "风控说明",
+            "已连接域名",
+            "欺诈得分",
+            "滥用得分",
+            "是否代理",
+            "使用类型",
+            "原版风控报告",
+            "查询 IP",
+            "回显依据",
+        ]
+        if security
+        else []
+    )
     writer.writerow(
         [
             "序号",
@@ -84,9 +114,17 @@ def report(snapshot, fmt):
             "本轮节点并发上限",
             "出口补测",
         ]
+        + security_columns
     )
     for n in snapshot["rows"]:
         txt += ["", f"#{n['id']}  {n['name']}   {n['protocol']}   {n['time']}  {n['error']}"]
+        addresses = [
+            f"v{f} {stack['samples'][0]}"
+            for f, stack in n["stacks"].items()
+            if stack.get("samples")
+        ]
+        if addresses:
+            txt.append("首次有效回显　" + "　|　".join(addresses))
         for f, s in (n["stacks"] or {"": {}}).items():
             family = ("IPv" + f if s.get("strict") else "按规则分流 / 请求模式 " + f) if f else ""
             ips = s.get("samples", [])
@@ -100,7 +138,15 @@ def report(snapshot, fmt):
                 + "    "
                 + s.get("error", ""),
             ]
-            for x in s.get("checks") or [{}]:
+            sec = s.get("security") or {}
+            fields = sec.get("fields", {})
+            basis = BASIS.get(sec.get("basis"), "")
+            if sec:
+                txt.append("逐节点风控 · securityCheck · " + sec["status"])
+                if sec.get("referenceIP"):
+                    txt.append(f"查询 IP　{sec['referenceIP']}　{basis}")
+                txt += [sec["note"], sec["report"]]
+            for idx, x in enumerate(s.get("checks") or [{}]):
                 region = x.get("region", "")
                 cdn = x.get("kind") == "CDN"
                 record = [
@@ -130,6 +176,21 @@ def report(snapshot, fmt):
                         "是" if n.get("rechecked") else "否",
                     ]
                 )
+                if security:
+                    record.extend(
+                        [
+                            sec.get("status"),
+                            sec.get("note"),
+                            sec.get("contacted"),
+                            fields.get("fraud"),
+                            fields.get("abuse"),
+                            fields.get("proxy"),
+                            fields.get("usage"),
+                            sec.get("report") if idx == 0 else "",
+                            sec.get("referenceIP"),
+                            basis,
+                        ]
+                    )
                 writer.writerow(list(map(excel, record)))
                 if x:
                     txt.append(

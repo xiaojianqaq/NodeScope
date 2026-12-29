@@ -3,7 +3,8 @@
 from pathlib import Path
 
 from .components.diagnostics import diagnostics
-from .components.registry import component
+from .components.registry import prepare_for_scan as component
+from .components.security_vm import runtime as security_runtime
 from .core.controller import ScanController
 from .core.ports import Services
 from .network.probe import node_probe
@@ -17,6 +18,7 @@ def default_services() -> Services:
     return Services(
         load_profile=load_profile,
         ensure_component=component,
+        ensure_security=security_runtime,
         physical_interface=host.physical_interface,
         probe_node=node_probe,
         diagnose=diagnostics,

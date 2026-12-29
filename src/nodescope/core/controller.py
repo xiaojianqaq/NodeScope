@@ -8,13 +8,13 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .catalog import ENGINE
+from .catalog import ENGINE, MODULES
 from .models import Problem, now, row
 from .options import DEFAULT_WORKERS, MAX_WORKERS, network_budget, options
 from .ports import Services
 from .scheduler import scan
 
-BUSY = {"running", "stopping", "waiting", "saving"}
+BUSY = {"preparing", "running", "stopping", "waiting", "saving"}
 
 
 class ScanController:
@@ -160,7 +160,43 @@ class ScanController:
         self._when = now()
         self._local = {}
         self._error = self._message = ""
-        self._set("running")
+        if self._dependencies():
+            self._message = "正在准备检测组件…"
+            self._set("preparing")
+        else:
+            self._set("running")
+
+    def _dependencies(self):
+        opts = self._options
+        names = ["UnlockTests"] if opts["sites"] or opts["groups"] else []
+        names.extend(opts["modules"])
+        if opts["nodeSecurity"]:
+            names.append("security-vm")
+        return names
+
+    def _ready(self):
+        # Run once per round, after selection validation and before any node is
+        # dispatched. Do not hold the status lock during disk or network I/O.
+        for name in self._dependencies():
+            with self._lock:
+                if self._stop.is_set():
+                    return False
+                label = {"security-vm": "节点 IP 纯净度", "UnlockTests": "网站解锁"}.get(
+                    name, MODULES.get(name, name)
+                )
+                self._message = f"正在准备并校验 {label}…"
+                self._v += 1
+            if name == "security-vm":
+                self._services.ensure_security()
+            else:
+                self._services.ensure_component(name)
+        with self._lock:
+            if self._stop.is_set():
+                return False
+            self._message = ""
+            if self._phase == "preparing":
+                self._set("running")
+        return True
 
     def start(self, scope, ids, raw):
         with self._lock:
@@ -170,24 +206,27 @@ class ScanController:
                 return "检测范围无效。"
             try:
                 opts = options(raw)
+                if scope == "local":
+                    opts["nodeSecurity"] = False
+                elif opts["nodeSecurity"]:
+                    if scope == "live":
+                        return "逐节点检查 IP 纯净度，请点「检测所选」或「检测全部」。"
+                    if self._services.ensure_security is None:
+                        return "此版本不支持检测节点 IP 纯净度。"
                 if scope == "selected" and (
                     not isinstance(ids, list) or any(type(i) is not int or i < 1 for i in ids)
                 ):
                     return "节点选择无效。"
-                if scope != "local" and (opts["sites"] or opts["groups"]):
-                    self._services.ensure_component("UnlockTests")
                 if scope == "local":
                     if not opts["modules"]:
-                        return "请选择本机诊断项目。"
+                        return "请先选择要在本机检测的内容。"
                     opts["sites"], opts["groups"], opts["echo"] = [], [], False
                 if not (opts["sites"] or opts["groups"] or opts["echo"] or opts["routes"]):
                     scope = "local"
                 if opts["routes"] and (scope != "selected" or len(ids) != 1):
-                    return "入口路由诊断需单选一个节点，再点「检测所选」。"
+                    return "检查沿途线路时，请只勾选一个节点，再点「检测所选」。"
                 if scope != "all" and opts["interval"]:
                     return "定时轮询仅用于全部订阅节点。"
-                for name in opts["modules"]:
-                    self._services.ensure_component(name)
                 self._remember()
                 if scope in ("all", "live") or (not self._profile and scope != "local"):
                     if not self._load():
@@ -244,6 +283,13 @@ class ScanController:
     def _worker(self, nodes):
         try:
             while True:
+                if not self._ready():
+                    with self._lock:
+                        for idx in self._ids:
+                            self._rows[idx] = dict(self._rows[idx], state="stopped")
+                        self._message = "已停止"
+                        self._set("stopped")
+                    return
                 scan(
                     self._services,
                     self._profile,
@@ -290,6 +336,15 @@ class ScanController:
                     self._prepare(nodes)
         except Exception as exc:
             with self._lock:
+                if self._phase in ("preparing", "stopping"):
+                    for idx in self._ids:
+                        if self._rows[idx]["state"] == "queued":
+                            self._rows[idx] = dict(self._rows[idx], state="stopped")
+                    self._message = ""
+                    if self._stop.is_set():
+                        self._message = "已停止"
+                        self._set("stopped")
+                        return
                 self._error = (
                     str(exc)
                     if isinstance(exc, Problem)

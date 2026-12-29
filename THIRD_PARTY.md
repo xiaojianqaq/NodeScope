@@ -7,7 +7,8 @@
 | [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) | 本机运行配置、当前订阅和本地代理集 |
 | [Mihomo](https://github.com/MetaCubeX/mihomo) | 隔离节点连接，使用本机安装的内核 |
 | [UnlockTests](https://github.com/oneclickvirt/UnlockTests) | 跨国平台、地区分组、平台访问状态、Region 和 CDN |
-| [securityCheck](https://github.com/oneclickvirt/securityCheck) | 本机 IP 风险及黑名单信息 |
+| [securityCheck](https://github.com/oneclickvirt/securityCheck) | 本机 IP 风险及黑名单信息。隔离实验另用原版 Linux x86-64 组件 |
+| [QEMU](https://www.qemu.org/) | 仅供本地风控实验使用，同时需要 Linux 内核、BusyBox、Python 及其运行库。详见[运行说明](docs/security-vm.md) |
 | [portchecker](https://github.com/oneclickvirt/portchecker) | 本机邮件服务连通性 |
 | [speedtest](https://github.com/oneclickvirt/speedtest) | 本机速度测试 |
 | [basics](https://github.com/oneclickvirt/basics) | 基础环境信息 |

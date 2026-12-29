@@ -17,6 +17,36 @@ class ReportingTests(unittest.TestCase):
         self.parsed = ut.parse_ut(json.dumps(EXAMPLE), 4)
         self.sample = {"ip": "1.1.1.1", "ms": 8, "source": "sample"}
 
+    def test_first_echo_in_dual_stack_reports(self):
+        r = row(node())
+        for f, samples, basis in (
+            ("4", ["1.1.1.1", "8.8.8.8"], "first"),
+            ("6", ["2606:4700:4700::1111"], "single"),
+        ):
+            r["stacks"][f] = dict(
+                samples=samples,
+                strict=True,
+                security=dict(
+                    status="observed",
+                    referenceIP=samples[0],
+                    basis=basis,
+                    fields={"fraud": "5 [1]"},
+                    note="demo",
+                    report="demo",
+                ),
+            )
+        d = dict(rows=[r], round=1, local={}, when="demo")
+        txt = reporting.report(d, "txt").decode("utf-8-sig")
+        self.assertIn("v4 1.1.1.1　|　v6 2606:4700:4700::1111", txt)
+        self.assertIn("查询 IP　1.1.1.1", txt)
+        raw = reporting.report(d, "csv").decode("utf-8-sig")
+        v4, v6 = csv.DictReader(io.StringIO(raw))
+        self.assertEqual(v4["查询 IP"], "1.1.1.1")
+        self.assertIn("8.8.8.8", v4["全部采样"])
+        self.assertEqual(v6["查询 IP"], "2606:4700:4700::1111")
+        self.assertEqual(v6["回显依据"], "单次回显")
+        self.assertEqual(v4["欺诈得分"], v6["欺诈得分"])
+
     def test_reports(self):
         r = row(node())
         s = {

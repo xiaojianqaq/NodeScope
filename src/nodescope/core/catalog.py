@@ -2,12 +2,12 @@
 
 ENGINE = "UnlockTests v0.0.60"
 MODULES = {
-    "securityCheck": "securityCheck · IP 风控及 DNS 黑名单",
-    "portchecker": "邮件服务连通性",
-    "speedtest": "就近上传和下载测速（耗流量）",
-    "basics": "系统及 IP 基础信息",
-    "backtrace": "三网线路 · 本机出发",
-    "nt3": "三网逐跳 · 本机出发",
+    "securityCheck": "本机 IP 纯净度",
+    "speedtest": "网速测试",
+    "basics": "电脑和网络信息",
+    "portchecker": "邮件服务连接",
+    "backtrace": "运营商线路",
+    "nt3": "沿途路由",
 }
 GROUPS = {
     0: "跨国平台",

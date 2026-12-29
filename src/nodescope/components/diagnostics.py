@@ -35,6 +35,6 @@ def diagnostics(name, families, stop, location="GZ", nearby=True):
     for cmd in args:
         rc, data, err = execute(path, cmd, stop, 360 if name in ("speedtest", "nt3") else 120)
         if rc or not data.strip():
-            raise Problem(name + " 未完成，返回码 " + str(rc))
+            raise Problem(MODULES[name] + "未完成，返回码 " + str(rc))
         parts.append(clean(data, 64000))
     return "\n\n".join(parts)

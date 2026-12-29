@@ -1,6 +1,7 @@
 """Bounded rolling queue. No GUI, OS or component imports."""
 
 import concurrent.futures as futures
+import threading
 import time
 from collections import deque
 
@@ -32,6 +33,12 @@ def scan(services: Services, profile, nodes, opts, stop, update, local):
         raise Problem("TUN 已启用但未定位物理出口，已暂停批量检测以避免重复代理。")
     workers, platforms = network_budget(opts, len(nodes))
     task_options = dict(opts, platformWorkers=platforms)
+    if opts.get("nodeSecurity"):
+        # Keep the rolling node queue. The larger isolated components have a
+        # separate memory budget shared by both families within this round.
+        task_options["_vmSlots"] = threading.BoundedSemaphore(
+            min(4, workers * len(opts["families"]))
+        )
 
     def run(n, prior):
         if stop.is_set():

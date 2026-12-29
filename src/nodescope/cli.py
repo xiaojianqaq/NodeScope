@@ -30,13 +30,21 @@ def parser() -> argparse.ArgumentParser:
     scope.add_argument("--ids", type=int, nargs="+", help="仅测选中的节点序号，从 1 开始")
     scope.add_argument("--live", action="store_true", help="沿用当前 Clash 分流")
     scope.add_argument(
-        "--local", choices=MODULES, nargs="+", help="仅执行本机诊断。speedtest 会消耗流量"
+        "--local",
+        choices=MODULES,
+        nargs="+",
+        help="本机诊断。securityCheck 首次选用自动安装，speedtest 会消耗流量",
     )
     selected = ap.add_mutually_exclusive_group()
     selected.add_argument(
         "--sites", nargs="+", choices=GLOBE, help="默认全部跨国平台，ChatGPT 对应 OpenAI"
     )
     selected.add_argument("--echo-only", action="store_true", help="仅核对出口，无需外部检测组件")
+    ap.add_argument(
+        "--node-security",
+        action="store_true",
+        help="按订阅节点隔离运行原版风控。默认仅测风控及出口，可用 --sites 加测平台",
+    )
     ap.add_argument(
         "--family", type=int, nargs="+", choices=[4, 6], help="默认同时检测 IPv4 和 IPv6"
     )
@@ -51,7 +59,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 def doctor() -> int:
-    from .components import registry
+    from .components import bundle, registry, security_vm
     from .platforms import platform_key
 
     print(f"NodeScope {__version__} · {platform_key()}")
@@ -60,11 +68,20 @@ def doctor() -> int:
         try:
             registry.component(name)
         except Problem as exc:
+            if (
+                name in bundle.NATIVE
+                and bundle.included()
+                and not (registry.component_home() / registry.artifact(name).file).exists()
+            ):
+                print(f"{name}  内置，首次选用自动安装")
+                continue
             if name == "UnlockTests":
                 ready = False
             print(f"{name}  {exc}")
         else:
             print(f"{name}  SHA-256 OK")
+    if security_vm.embedded():
+        print("逐节点 securityCheck  内置，检测前自动安装并校验")
     return 0 if ready else 1
 
 
@@ -74,7 +91,10 @@ def run_scan(args) -> int:
     session = controller(args.out)
     scope = "local" if args.local else "live" if args.live else "selected" if args.ids else "all"
     opts = {
-        "sites": [] if args.echo_only or args.local else args.sites or DEFAULT,
+        "sites": []
+        if args.echo_only or args.local
+        else args.sites or ([] if args.node_security else DEFAULT),
+        "nodeSecurity": args.node_security,
         "families": args.family or [4, 6],
         "workers": args.workers or DEFAULT_WORKERS,
         "modules": args.local or [],
@@ -101,6 +121,8 @@ def run_scan(args) -> int:
 def main(argv=None) -> int:
     ap = parser()
     args = ap.parse_args(argv)
+    if args.node_security and (not args.scan or args.local or args.live or args.echo_only):
+        ap.error("--node-security 需配合 --scan，不能与 --local、--live、--echo-only 合用")
     if args.source is not None and not args.install:
         ap.error("--source 需配合 --install 使用")
     if not args.scan and any(

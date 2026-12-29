@@ -34,14 +34,25 @@ def fake_probe(profile, node, iface, opts, stop):
             "4": {
                 "before": {},
                 "after": {},
-                "samples": [],
+                "samples": ["192.0.2.1"],
                 "error": "",
                 "strict": True,
                 "contacted": 1,
                 "dnsFailed": 0,
                 "binding": "demo",
                 "checks": [{"name": "ChatGPT", "status": "Yes", "kind": "Region", "region": "JP"}],
-            }
+            },
+            "6": {
+                "before": {},
+                "after": {},
+                "samples": ["2001:db8::1"],
+                "error": "",
+                "strict": True,
+                "contacted": 1,
+                "dnsFailed": 0,
+                "binding": "demo",
+                "checks": [{"name": "ChatGPT", "status": "Yes", "kind": "Region", "region": "SG"}],
+            },
         },
     )
 
@@ -108,13 +119,17 @@ def check():
             "document.querySelector('#body tr').click();document.getElementById('detail').open"
         )
         if offline:
-            assert js("document.querySelectorAll('#detailbody tr').length>1")
+            assert js("document.querySelectorAll('#detailbody tbody tr').length===1")
+            assert js(
+                "$('detailbody').innerText.includes('SG') && $('detailbody').innerText.includes('JP')"
+            )
             assert js("document.querySelectorAll('#detailbody table').length>=1")
             assert js("document.querySelector('#start').offsetWidth===0")
             js(
                 "document.querySelector('#detail').close();document.querySelector('#family').value='4';draw()"
             )
-            assert js("document.querySelectorAll('#body tr').length>=1")
+            assert js("document.querySelectorAll('#body .ip .address').length===1")
+            js("$('family').value=''; draw()")
         else:
             assert js("document.querySelector('#workers').offsetWidth>0 && getOpts().workers===4")
             assert js("document.querySelector('#workers').options.length===8")
@@ -126,6 +141,11 @@ def check():
             js(
                 "document.getElementById('detail').close(); document.getElementById('configure').click()"
             )
+            assert js(
+                "$('configure').textContent.includes('检测设置') && $('nodesPane').offsetWidth > 0"
+            )
+            assert js("!$('settings').innerText.includes('securityCheck')")
+            assert js("$('chooseSites').click(); $('webPane').offsetWidth > 0")
             print("default sites", js("getOpts().sites.length"))
             assert js("getOpts().sites.length===41 && four.every(s=>getOpts().sites.includes(s))")
             assert js(
@@ -140,9 +160,24 @@ def check():
             assert js(
                 "document.querySelector('[data-preset=none]').click();getOpts().sites.length===0"
             )
-            js(
-                "document.querySelector('#settings').close();document.querySelector('#checkall').click()"
+            assert js("!$('webEnabled').checked")
+            assert js(
+                "document.querySelector('[data-pane=local]').click(); $('localPane').offsetWidth > 0"
             )
+            assert js(
+                "document.querySelector('#modules [value=speedtest]').click();!$('nearbyOption').hidden"
+            )
+            assert js("$('cancelSettings').click();!$('settings').open")
+            assert js("!settingsBackup")
+            assert js("getOpts().modules.length === 0 && getOpts().sites.length === 41")
+            assert js("$('quickWeb').click(); getOpts().sites.length===0")
+            assert js("$('quickWeb').click(); getOpts().sites.length===41")
+            if js("cfg.hasSecurity"):
+                assert js(
+                    "$('quickSecurity').click(); getOpts().nodeSecurity && $('echo').disabled"
+                )
+                assert js("$('quickSecurity').click(); !getOpts().nodeSecurity")
+            js("document.querySelector('#checkall').click()")
             assert js("chosen.size>0")
             js("document.querySelector('#subset').click()")
             for _ in range(50):
@@ -151,6 +186,15 @@ def check():
                 time.sleep(0.10)
             assert js(
                 "data.phase==='done' && data.count===1 && data.rows[0].stacks['4'].checks[0].region==='JP'"
+            )
+        for view in ("matrix", "ips", "security"):
+            js(f"document.querySelector('[data-tab={view}]').click()")
+            assert js("document.querySelectorAll('#body tr').length===1")
+            assert js("document.querySelectorAll('#body .ip').length===1")
+            assert js("document.querySelectorAll('#body .ip .address').length===2")
+            assert js(
+                "Array.from(document.querySelectorAll('#body .ip .address'))"
+                ".every(el => el.offsetTop === document.querySelector('#body .ip .address').offsetTop)"
             )
         js("document.querySelector('[data-tab=ips]').click()")
         assert js("document.querySelector('#head').textContent.includes('采样')")

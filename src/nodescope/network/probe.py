@@ -10,6 +10,31 @@ from ..core.options import wants_platforms
 from ..providers.clash_verge import live_proxy
 from . import gateway as route
 from .mihomo import isolated_core
+from .security import reconcile, security_probe, unavailable
+
+
+def _check_first(proxy, family, result, opts, stop):
+    if not stop.is_set() and result["samples"]:
+        result["security"] = security_probe(
+            proxy, family, stop, opts.get("_vmSlots"), reference_ip=result["samples"][0]
+        )
+
+
+def _extra_sample(proxy, family, result, opts, stop):
+    """A later connection may provide this family's first successful echo."""
+    reading = route.echo(proxy, family, stop)
+    if not reading.get("ip"):
+        return
+    result["samples"].append(reading["ip"])
+    if len(result["samples"]) == 1:
+        result["firstSample"] = reading
+        result["binding"] = "单次回显"
+        if opts.get("nodeSecurity"):
+            _check_first(proxy, family, result, opts, stop)
+        result["error"] = "首次连接未取得 IP，网站未测" if wants_platforms(opts) else ""
+    elif not result["before"].get("ip") or not result["after"].get("ip"):
+        result["binding"] = "多次回显一致" if len(set(result["samples"])) == 1 else "多次出口不同"
+    reconcile(result)
 
 
 def stack_probe(proxy, fam, opts, stop, live=False):
@@ -38,13 +63,24 @@ def stack_probe(proxy, fam, opts, stop, live=False):
     if opts["echo"]:
         sample("before")
     asked = wants_platforms(opts)
-    if asked and opts["echo"] and not live and not result["before"].get("ip") and not stop.is_set():
+    secure = opts.get("nodeSecurity", False) and not live
+    retried = False
+    if (
+        (asked or secure)
+        and opts["echo"]
+        and not live
+        and not result["before"].get("ip")
+        and not stop.is_set()
+    ):
         # Route check failed on all three providers. Retry before starting a potentially
         # expensive batch. Do not convert an absent route to 41 false bans.
         if not opts.get("_recovery"):
             sample("before")
+            retried = True
         if not result["before"].get("ip"):
-            result["error"] = "未确认 IPv" + str(fam) + " 出口，已跳过此协议的平台测试"
+            result["error"] = "未确认 IPv" + str(fam) + " 出口，已跳过此协议的检测"
+            if secure:
+                result["security"] = unavailable(result["error"])
             return result
     if asked and not stop.is_set():
         try:
@@ -60,7 +96,9 @@ def stack_probe(proxy, fam, opts, stop, live=False):
             result["error"] = "本机回环接口或组件不可用"
         except Exception:
             result["error"] = "平台检测异常，未取得可靠数据"
-    if asked and opts["echo"] and not stop.is_set():
+    if secure:
+        _check_first(proxy, fam, result, opts, stop)
+    if (asked or (secure and not retried)) and opts["echo"] and not stop.is_set():
         sample("after")
     if not live and opts["echo"]:
         a = result["before"].get("ip")
@@ -71,6 +109,7 @@ def stack_probe(proxy, fam, opts, stop, live=False):
             result["binding"] = "单次回显"
     if not result["samples"] and opts["echo"] and not result["error"]:
         result["error"] = "未确认 IPv" + str(fam) + " 出口"
+    reconcile(result)
     return result
 
 
@@ -99,14 +138,12 @@ def node_probe(profile, node, iface, opts, stop):
                         for key, job in jobs.items():
                             r["stacks"][key] = job.result()
                     else:
-                        jobs = {
-                            str(v): pool.submit(route.echo, proxy, v, stop)
+                        jobs = [
+                            pool.submit(_extra_sample, proxy, v, r["stacks"][str(v)], opts, stop)
                             for v in opts["families"]
-                        }
-                        for key, job in jobs.items():
-                            ip = job.result()["ip"]
-                            if ip:
-                                r["stacks"][key]["samples"].append(ip)
+                        ]
+                        for job in jobs:
+                            job.result()
                     if stop.is_set():
                         break
         for name in opts["routes"]:

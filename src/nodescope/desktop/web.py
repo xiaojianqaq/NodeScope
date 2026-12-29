@@ -16,6 +16,8 @@ from ..core.models import Problem
 from ..reporting import page, report
 from .bridge import Bridge
 
+MAX_POST = 256 * 1024
+
 
 class LocalUI(ThreadingHTTPServer):
     allow_reuse_address = False
@@ -108,6 +110,21 @@ class Request(BaseHTTPRequestHandler):
             return self._reply(HTTPStatus.NOT_FOUND)
         self._reply(HTTPStatus.OK, self.server.html, "text/html; charset=utf-8")
 
+    def _forbidden(self):
+        self._reply(HTTPStatus.FORBIDDEN)
+        # On Windows, closing a socket with unread request data can reset
+        # the connection before the client receives the 403. Discard only a
+        # bounded body after replying, without decoding or dispatching it.
+        if self.headers.get("Transfer-Encoding"):
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if 0 < size <= MAX_POST:
+                self.connection.settimeout(0.25)
+                self.rfile.read(size)
+        except (OSError, ValueError):
+            pass
+
     def do_POST(self):
         token = self.headers.get("X-NodeScope-Token", "")
         if (
@@ -119,10 +136,10 @@ class Request(BaseHTTPRequestHandler):
             or self.headers.get("Transfer-Encoding")
             or not self.path.startswith("/api/")
         ):
-            return self._reply(HTTPStatus.FORBIDDEN)
+            return self._forbidden()
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 256 * 1024:
+            if not 0 < size <= MAX_POST:
                 raise ValueError()
             args = json.loads(self.rfile.read(size))
             if not isinstance(args, list):

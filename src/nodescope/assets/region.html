@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:; connect-src 'none'"
     />
-    <title>跨国平台 · Region</title>
+    <title>NodeScope · 节点检测</title>
     <style>
       /*STYLE*/
     </style>
@@ -25,28 +25,37 @@
           <circle cx="29" cy="12" r="4" stroke="#006958" stroke-width="2" fill="#b3ffad" />
         </svg>
         <div>
-          <h1>跨国平台 <span>Region</span></h1>
-          <small id="modeline">Clash Verge / /*ENGINE*/</small>
+          <h1>NodeScope <span>节点检测</span></h1>
+          <small id="modeline"><span id="picks"></span></small>
         </div>
       </div>
       <div class="actions">
         <span id="phase">正在读取</span><button id="reload" class="only">重新读取</button
         ><button id="folder" class="only">报告目录</button
         ><button id="endSession" class="only" hidden>退出</button
-        ><button id="export" class="only">导出 ↗</button>
+        ><button id="export" class="only">导出报告</button>
+        <button id="configure" class="only sub" aria-haspopup="dialog" aria-controls="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 2h4l.7 2.6 1.8 1 2.6-.8 2 3.4-1.9 2V13l1.9 2.1-2 3.5-2.6-.8-1.8 1L14 22h-4l-.8-3.2-1.8-1-2.6.8-2-3.5L4.7 13v-2.8l-1.9-2 2-3.4 2.6.8 1.8-1Z"/>
+            <circle cx="12" cy="12" r="3.3"/>
+          </svg>检测设置
+        </button>
       </div>
     </header>
     <main>
       <div class="command only">
-        <button id="configure" class="sub">检测项目 <b id="picks"></b> ▾</button>
+        <div class="quickChecks">
+          <label id="quickSecurityLabel" hidden><input type="checkbox" id="quickSecurity" /> IP 纯净度</label>
+          <label><input type="checkbox" id="quickWeb" checked /> 网站解锁</label>
+        </div>
         <label><input type="checkbox" id="v4" checked /> IPv4</label
         ><label><input type="checkbox" id="v6" checked /> IPv6</label>
         <label class="workers" title="每个节点使用独立的代理连接。若大批超时或限流，可降到 2 个节点。"
-          >并发节点
+          >同时检测
           <select id="workers" aria-label="同时检测的节点数量"></select
         ></label>
         <label class="timer"
-          >轮询
+          >频率
           <select id="gap">
             <option value="0">单次</option>
             <option value="15">15 分钟</option>
@@ -69,17 +78,18 @@
           <div class="switch">
             <button data-tab="matrix" class="active">平台地区</button
             ><button data-tab="ips">出口记录</button
-            ><button data-tab="local">本机诊断 <b id="lc"></b></button>
+            ><button data-tab="security" id="securityTab" hidden>IP 纯净度</button
+            ><button data-tab="local">本机检测 <b id="lc"></b></button>
           </div>
           <div class="fill"></div>
           <div class="filters">
             <input
               id="search"
-              placeholder="搜索节点、IP 或 Region"
+              placeholder="搜索节点、IP 或地区"
               type="search"
-              aria-label="搜索节点、IP 或 Region"
+              aria-label="搜索节点、IP 或地区"
             /><select id="family">
-              <option value="">双栈</option>
+              <option value="">全部 IP</option>
               <option value="4">IPv4</option>
               <option value="6">IPv6</option></select
             ><select id="site">
@@ -114,98 +124,117 @@
       </section>
       <div class="bottom"><span id="msg"></span><span id="profile"></span></div>
     </main>
-    <dialog id="settings">
+    <dialog id="settings" aria-labelledby="settingsTitle">
       <form method="dialog">
         <div class="dtop">
-          <div>
-            <h2>检测项目</h2>
-            <small>勾选要运行的项目，平台和 IP 协议独立选择</small>
-          </div>
-          <button aria-label="关闭">×</button>
+          <h2 id="settingsTitle">检测设置</h2>
+          <button type="button" id="dismissSettings" aria-label="取消并关闭">×</button>
         </div>
-        <div class="content">
-          <div class="line">
-            <label><input id="echo" type="checkbox" checked /> 核对出口 IP 和响应时间</label
-            ><label><input id="retry" type="checkbox" checked /> 跨国组超时重试一次</label
-            ><label
-              >独立连接
-              <select id="samples">
-                <option value="1">1 次</option>
-                <option value="3">3 次</option>
-                <option value="5">5 次</option>
-              </select></label
-            >
+        <div class="settingsLayout">
+          <nav class="settingsNav" aria-label="设置分类">
+            <button type="button" data-pane="nodes" aria-controls="nodesPane" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.1M7 17.5h.1"/></svg>
+              节点检测
+            </button>
+            <button type="button" data-pane="web" aria-controls="webPane" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+              选择网站 <span id="webCount"></span>
+            </button>
+            <button type="button" data-pane="local" aria-controls="localPane" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v4M7 21h10"/></svg>
+              本机检测 <span id="localCount" hidden></span>
+            </button>
+            <button type="button" data-pane="advanced" aria-controls="advancedPane" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+              高级选项
+            </button>
+          </nav>
+          <div class="settingsBody">
+            <section id="nodesPane">
+              <h3>每个节点要测什么？</h3>
+              <div class="settingRow">
+                <label for="echo"><b>出口 IP 和延迟</b><small id="echoHint">显示节点的公网 IP 和响应时间。</small></label>
+                <input class="toggle" id="echo" type="checkbox" checked aria-label="出口 IP 和延迟" />
+              </div>
+              <div class="settingRow" id="securitySettings" hidden>
+                <label for="nodeSecurity"><b>IP 纯净度</b><small>查看 IP 是否被标为代理，有没有欺诈或滥用记录。</small></label>
+                <button class="linkBtn" type="button" id="securityOnly">只选纯净度</button>
+                <input class="toggle" id="nodeSecurity" type="checkbox" aria-label="IP 纯净度" />
+              </div>
+              <div class="settingRow">
+                <label for="webEnabled"><b>网站解锁与地区</b><small>查看哪些网站能用，以及它们识别到的地区。</small></label>
+                <button class="linkBtn" type="button" id="chooseSites">选择网站 <span id="siteCount"></span> ›</button>
+                <input class="toggle" id="webEnabled" type="checkbox" checked aria-label="网站解锁与地区" />
+              </div>
+              <p id="riskHint" class="notice" hidden>检测纯净度时，会向第三方查询节点的出口 IP。</p>
+              <p class="notice" id="localHint" hidden></p>
+            </section>
+            <section id="webPane" hidden>
+              <div class="line">
+                <h3>选择网站</h3>
+                <div class="fill"></div>
+                <select id="mode" aria-label="网站选择方式">
+                  <option value="custom">按网站选择</option>
+                  <option value="groups">按地区或类别选择</option>
+                </select>
+              </div>
+              <p id="websiteSummary"></p>
+              <div id="custom">
+                <div class="line shortcuts">
+                  <button type="button" data-preset="four" title="Gemini、ChatGPT、Netflix、Netflix CDN">热门 4 项</button>
+                  <button type="button" data-preset="quick">常用 12 项</button>
+                  <button type="button" data-preset="all">全选</button>
+                  <button type="button" data-preset="none">清空</button>
+                  <input id="siteSearch" type="search" placeholder="搜索网站" aria-label="搜索网站" />
+                </div>
+                <div class="checks" id="sites"></div>
+                <p id="noSites" hidden>没有找到匹配的网站。</p>
+              </div>
+              <div id="bygroup" hidden>
+                <div class="checks" id="groups"></div>
+              </div>
+            </section>
+            <section id="localPane" hidden>
+              <h3>本机检测</h3>
+              <p>只测这台电脑当前的网络。即使选了多个节点，本机也只测一次。</p>
+              <div id="modules" class="checks two"></div>
+              <div class="line localOptions">
+                <label id="destOption" hidden>目标城市
+                  <select id="location">
+                    <option value="GZ">广州</option><option value="BJ">北京</option>
+                    <option value="SH">上海</option><option value="CD">成都</option>
+                    <option value="ALL">四地</option>
+                  </select>
+                </label>
+                <label id="nearbyOption" hidden><input type="checkbox" checked id="nearby" />只用附近的测速站</label>
+              </div>
+              <p id="localRisk" hidden>本机纯净度检测会向第三方查询当前公网 IP。</p>
+            </section>
+            <section id="advancedPane" hidden>
+              <h3>检测次数与重试</h3>
+              <div class="settingRow">
+                <label for="samples"><b>每个节点连接几次</b><small>多次连接可以检查 IP 会不会变，网站只测一次。</small></label>
+                <select id="samples">
+                  <option value="1">1 次</option><option value="3">3 次</option><option value="5">5 次</option>
+                </select>
+              </div>
+              <label class="advancedCheck"><input id="recover" type="checkbox" checked />没查到 IP 时，重新连接再试一次</label>
+              <label class="advancedCheck"><input id="retry" type="checkbox" checked />网站检测超时后再试一次</label>
+              <h3 class="routeTitle">从电脑到节点的线路</h3>
+              <p>请在主界面只勾选一个节点，再点「检测所选」。</p>
+              <div class="line">
+                <label><input type="checkbox" id="tracert" />查看途经的路由</label>
+                <label><input type="checkbox" id="pathping" />检查延迟和丢包</label>
+              </div>
+            </section>
           </div>
-          <div class="line">
-            <label><input id="recover" type="checkbox" checked /> 出口均未确认时，换连接补测一次</label>
-          </div>
-          <p>
-            在主界面选择 1 至 8
-            个并发节点。补测占用一个并发名额，仅用于单次连接采样。已取得出口的节点不会因此重跑。
-          </p>
-          <p>
-            每次平台检测前后核对出口。额外连接只复测 IP。按节点独立解析 A / AAAA
-            记录，未返回的地区保持空白。
-          </p>
-          <div class="line">
-            <h3>流媒体与跨国平台</h3>
-            <div class="fill"></div>
-            <select id="mode">
-              <option value="custom">逐项选择</option>
-              <option value="groups">按官方分组</option>
-            </select>
-          </div>
-          <div id="custom">
-            <div class="line shortcuts">
-              <button type="button" data-preset="four">Gemini · ChatGPT · Netflix · CDN</button
-              ><button type="button" data-preset="quick">常用地区</button
-              ><button type="button" data-preset="all">全部 41 项</button
-              ><button type="button" data-preset="none">清空平台</button>
-            </div>
-            <div class="checks" id="sites"></div>
-            <p>
-              全选调用官方 UnlockTests 跨国组。当前打包版两种协议各返回 41 项状态。网站没有 IPv6
-              入口或未返回地区时，不会用 IPv4 结果补齐。
-            </p>
-          </div>
-          <div id="bygroup" hidden>
-            <div class="checks" id="groups"></div>
-            <p>分组模式调用官方分组，按组内平台执行。仅测指定网站请选「逐项选择」。</p>
-          </div>
-          <h3>本机到节点入口</h3>
-          <div class="line">
-            <label
-              ><input type="checkbox" id="tracert" /> <span id="traceLabel">tracert 逐跳</span></label
-            ><label
-              ><input type="checkbox" id="pathping" />
-              <span id="lossLabel">pathping 延迟与丢包</span></label
-            >
-          </div>
-          <p>只测选中的一个节点入口。结果受本机路由和 TUN 影响，无法反推出服务器回程。</p>
-          <h3>本机诊断 · 每轮独立执行一次</h3>
-          <div id="modules" class="checks two"></div>
-          <div class="line">
-            <label
-              >三网目标
-              <select id="location">
-                <option value="GZ">广州</option>
-                <option value="BJ">北京</option>
-                <option value="SH">上海</option>
-                <option value="CD">成都</option>
-                <option value="ALL">四地</option>
-              </select></label
-            ><label><input type="checkbox" checked id="nearby" /> 测速仅限就近站点</label>
-          </div>
-          <p>
-            上述组件从本机发起，使用当时的网络环境，无法绑定单个订阅节点。风控会向外部数据库查询本机公网
-            IP。首次使用可点击下方按钮，从 GitHub 安装并校验选中的组件。测速会消耗较多流量。
-          </p>
         </div>
         <div class="dfoot">
-          <button type="button" id="install">安装所选组件</button
-          ><button type="button" id="onlyLocal">仅跑本机诊断</button>
-          <div class="fill"></div>
-          <button class="primary">完成</button>
+          <span id="choiceSummary" aria-live="polite"></span>
+          <button type="button" id="install" hidden>安装所选组件</button>
+          <button type="button" class="sub" id="onlyLocal" hidden>只测本机</button>
+          <button type="button" id="cancelSettings">取消</button>
+          <button type="submit" id="applySettings" class="primary">应用设置</button>
         </div>
       </form>
     </dialog>

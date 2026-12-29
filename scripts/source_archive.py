@@ -16,22 +16,21 @@ TOP_LEVEL = """
 README.md LICENSE CONTRIBUTING.md SECURITY.md THIRD_PARTY.md docs/architecture.md pyproject.toml
 scripts/build_windows.py scripts/smoke_windows.py scripts/source_archive.py
 scripts/build_posix.py scripts/check_posix.py scripts/runtime-lock.json docs/posix.md
+scripts/security/prepare.py scripts/security/guest.py scripts/security/smoke.py docs/security-vm.md
 """.split()
 
 PACKAGES = {
     "": "__init__ __main__ cli paths reporting wiring",
     "assets": "__init__",
-    "components": "__init__ diagnostics registry sanitize unlocktests",
+    "components": "__init__ bundle diagnostics registry sanitize security_hosts security_vm unlocktests",
     "core": "__init__ catalog controller models options ports scheduler",
     "desktop": "__init__ app bridge web",
-    "network": "__init__ gateway mihomo probe",
+    "network": "__init__ gateway mihomo probe security",
     "platforms": "__init__ portable process windows unix linux macos",
     "providers": "__init__ clash_verge",
 }
 RESOURCES = "assets/region.css assets/region.html assets/region.js components/manifest.json".split()
-TESTS = (
-    "app controller data gateway provider registry reporting scheduler unlocktests posix".split()
-)
+TESTS = "app auto controller data gateway provider registry reporting scheduler security unlocktests posix".split()
 
 # Only reject unambiguous patterns. This is a guardrail, not a replacement for review.
 PRIVATE = re.compile(

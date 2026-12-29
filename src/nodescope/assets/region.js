@@ -22,6 +22,7 @@ const statuses = {
 };
 const phases = {
   idle: "就绪",
+  preparing: "准备组件",
   running: "检测中",
   waiting: "等待轮询",
   saving: "正在保存",
@@ -31,7 +32,7 @@ const phases = {
   error: "需检查",
 };
 const states = { ready: "未测", queued: "排队中", busy: "检测中", stopped: "已停止", done: "已测" };
-const busy = () => ["running", "waiting", "saving", "stopping"].includes(data.phase);
+const busy = () => ["preparing", "running", "waiting", "saving", "stopping"].includes(data.phase);
 const four = ["Gemini", "OpenAI", "Netflix", "NetflixCDN"];
 const quick = [
   ...four,
@@ -138,6 +139,7 @@ const level = (x) =>
       : "other";
 const displayRegion = (s) => (/^[a-z]{2,3}$/i.test(s || "") ? s.toUpperCase() : s);
 const fam = (f) => `<span class="fam ${f === "6" ? "six" : ""}">v${f}</span>`;
+const riskState = { observed: "已返回", unverified: "出口待核对", unavailable: "未取得" };
 function toast(msg) {
   if (!msg) return;
   clearTimeout(timer);
@@ -145,13 +147,120 @@ function toast(msg) {
   $("toast").hidden = false;
   timer = setTimeout(() => ($("toast").hidden = true), 5200);
 }
-function init() {
-  if (cfg.unix) {
-    $("traceLabel").textContent = "traceroute 逐跳";
-    $("lossLabel").textContent = "mtr 延迟与丢包";
+const moduleHelp = {
+  securityCheck: "查看本机出口 IP 的风险和黑名单记录",
+  speedtest: "测上传和下载速度，会消耗较多流量",
+  basics: "查看系统、处理器和 IP 信息",
+  portchecker: "检查能否连接常见邮件服务器",
+  backtrace: "查看通往电信、联通、移动的线路",
+  nt3: "查看到指定城市经过的路由和延迟",
+};
+let pane = "nodes",
+  settingsBackup,
+  savedWeb = {};
+const webList = () => $("mode").value === "custom" ? "sites" : "groups";
+function setWeb(enabled) {
+  const list = webList(), current = checks(list);
+  if (!enabled && current.length) savedWeb[list] = current;
+  const targets = enabled ? (savedWeb[list] || (list === "sites" ? cfg.defaults : ["0"])) : [];
+  $(list).querySelectorAll("input").forEach((input) => (input.checked = targets.includes(input.value)));
+}
+function filterSites() {
+  const search = $("siteSearch").value.trim().toLowerCase();
+  let hits = 0;
+  $("sites").querySelectorAll("label").forEach((item) => {
+    item.hidden = !item.textContent.toLowerCase().includes(search);
+    if (!item.hidden) hits++;
+  });
+  $("noSites").hidden = !!hits;
+}
+function showPane(name) {
+  pane = name;
+  document.querySelectorAll("[data-pane]").forEach((btn) => {
+    const active = btn.dataset.pane === name;
+    btn.setAttribute("aria-pressed", String(active));
+    $(btn.getAttribute("aria-controls")).hidden = !active;
+  });
+  document.querySelector(".settingsBody").scrollTop = 0;
+  $("onlyLocal").hidden = name !== "local";
+  pick();
+}
+function openSettings(name = "nodes") {
+  if (busy() || offline || $("settings").open) return;
+  settingsBackup = {
+    web: { ...savedWeb },
+    fields: Array.from($("settings").querySelectorAll('input[type="checkbox"],select'), (el) => {
+      const key = el.type === "checkbox" ? "checked" : "value";
+      return [el, key, el[key]];
+    }),
+  };
+  $("settings").returnValue = "";
+  $("siteSearch").value = "";
+  filterSites();
+  showPane(name);
+  $("settings").showModal();
+  document.querySelector('[data-pane="' + name + '"]').focus({ preventScroll: true });
+}
+function initSettings() {
+  $("securitySettings").hidden = $("securityTab").hidden = $("quickSecurityLabel").hidden = !cfg.hasSecurity;
+  $("install").hidden = !!cfg.offlineTools;
+  $("quickSecurity").onchange = () => {
+    $("nodeSecurity").checked = $("quickSecurity").checked;
+    pick();
+    if ($("quickSecurity").checked) toast("将向第三方查询节点出口 IP 的风险记录。");
+    draw();
+  };
+  $("quickWeb").onchange = () => {
+    setWeb($("quickWeb").checked);
+    pick();
+    draw();
+  };
+  $("webEnabled").onchange = () => setWeb($("webEnabled").checked);
+  $("securityOnly").onclick = () => {
+    setWeb(false);
+    document.querySelectorAll("#modules input,#tracert,#pathping").forEach((x) => (x.checked = false));
+    $("nodeSecurity").checked = true;
+    pick();
+  };
+  $("configure").onclick = () => openSettings();
+  $("chooseSites").onclick = () => showPane("web");
+  document.querySelectorAll("[data-pane]").forEach((btn) => (btn.onclick = () => showPane(btn.dataset.pane)));
+  $("siteSearch").oninput = filterSites;
+  $("siteSearch").onkeydown = (e) => {
+    if (e.key === "Enter") e.preventDefault();
+  };
+  $("settings").onchange = pick;
+  // WebView2 can defer the native close event while the window is hidden.
+  // Commit or restore immediately so a subsequent scan always sees the right choices.
+  function finish(action) {
+    if (!settingsBackup) return;
+    if (action === "cancel") {
+      for (const [el, key, value] of settingsBackup.fields) el[key] = value;
+      savedWeb = settingsBackup.web;
+    }
+    settingsBackup = null;
+    if ($("settings").open) $("settings").close(action);
+    pick();
+    draw();
+    if (action === "local") run("local");
   }
+  $("cancelSettings").onclick = $("dismissSettings").onclick = () => finish("cancel");
+  $("settings").oncancel = (e) => {
+    e.preventDefault();
+    finish("cancel");
+  };
+  $("settings").querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    if (!$("applySettings").disabled) finish("apply");
+  };
+  $("settings").onclose = () => {
+    if (!$("settings").open) finish("cancel");
+  };
+  $("onlyLocal").onclick = () => finish("local");
+}
+function init() {
   document.body.classList.toggle("off", offline);
-  for (let i = 1; i <= cfg.maxWorkers; i++) $("workers").add(new Option(String(i), String(i)));
+  for (let i = 1; i <= cfg.maxWorkers; i++) $("workers").add(new Option(i + " 个节点", String(i)));
   $("workers").value = String(cfg.defaultWorkers);
   $("workers").onchange = () => {
     if (+$("workers").value > 4) toast("较高并发可能触发限流。若超时增多，可调回 2–4 个节点。");
@@ -169,8 +278,9 @@ function init() {
     )
     .join("");
   $("modules").innerHTML = Object.entries(cfg.modules)
-    .map(([k, v]) => `<label><input type="checkbox" value="${k}">${esc(v)}</label>`)
+    .map(([k, v]) => `<label><input type="checkbox" value="${k}"><span><b>${esc(v)}</b><small>${esc(moduleHelp[k])}</small></span></label>`)
     .join("");
+  initSettings();
   document.querySelectorAll("[data-tab]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -181,26 +291,19 @@ function init() {
   document.querySelectorAll("[data-preset]").forEach(
     (b) =>
       (b.onclick = () => {
-        let a = { four, quick, all: cfg.globe, none: [] }[b.dataset.preset];
+        const a = { four, quick, all: cfg.globe, none: [] }[b.dataset.preset];
+        $("siteSearch").value = "";
+        filterSites();
         document.querySelectorAll("#sites input").forEach((c) => (c.checked = a.includes(c.value)));
         pick();
       }),
   );
-  $("mode").onchange = () => {
-    $("custom").hidden = $("mode").value !== "custom";
-    $("bygroup").hidden = !$("custom").hidden;
-    pick();
-  };
-  $("settings").onchange = pick;
-  $("settings").onclose = () => {
-    pick();
-    draw();
-  };
-  $("configure").onclick = () => $("settings").showModal();
+
   $("install").onclick = async () => {
     const opts = getOpts();
+    if (cfg.offlineTools) return;
     const names = [...(opts.sites.length || opts.groups.length ? ["UnlockTests"] : []), ...opts.modules];
-    if (!names.length) return toast("当前项目无需额外组件。");
+    if (!names.length) return toast("当前项目无需手动安装，直接开始检测即可。");
     if (
       !confirm(
         "从 GitHub 下载缺失的组件并校验 SHA-256？\n" + names.join("、") + "\n已有的文件不会被覆盖。",
@@ -220,10 +323,7 @@ function init() {
       btn.textContent = "安装所选组件";
     }
   };
-  $("onlyLocal").onclick = () => {
-    $("settings").close();
-    run("local");
-  };
+
   $("detail").onclose = () => {
     opened = null;
   };
@@ -264,6 +364,8 @@ function init() {
   pick();
   if (offline) {
     data = cfg.snapshot;
+    if (data.options?.nodeSecurity && !data.options.sites?.length && !data.options.groups?.length)
+      tab = "security";
     $("modeline").textContent = "离线报告  /  " + data.when;
     if (!data.rows.length) tab = "local";
     draw();
@@ -275,6 +377,7 @@ function getOpts() {
   return {
     families: [4, 6].filter((k) => $("v" + k).checked),
     echo: $("echo").checked,
+    nodeSecurity: cfg.hasSecurity && $("nodeSecurity").checked,
     retry: $("retry").checked,
     sites: mode === "custom" ? checks("sites") : [],
     groups: mode === "groups" ? checks("groups").map(Number) : [],
@@ -289,18 +392,67 @@ function getOpts() {
   };
 }
 function pick() {
-  const o = getOpts();
-  $("picks").textContent =
-    (o.groups.length ? o.groups.length + " 组" : o.sites.length + " 站") +
-    (o.modules.length ? " + " + o.modules.length + " 项" : "");
+  const checkingRisk = cfg.hasSecurity && $("nodeSecurity").checked;
+  $("echo").disabled = checkingRisk;
+  if (checkingRisk) $("echo").checked = true;
+  $("echoHint").textContent = checkingRisk
+    ? "检测纯净度时需要核对出口 IP，已自动开启。"
+    : "显示节点的公网 IP 和响应时间。";
+  const o = getOpts(), n = o.sites.length + o.groups.length;
+  const grouped = $("mode").value === "groups";
+  $("quickSecurity").checked = checkingRisk;
+  $("quickWeb").checked = $("webEnabled").checked = !!n;
+  $("riskHint").hidden = !checkingRisk;
+  $("custom").hidden = grouped;
+  $("bygroup").hidden = !grouped;
+  $("webCount").textContent = grouped ? n + " 组" : String(n);
+  $("siteCount").textContent = n ? "(" + $("webCount").textContent + ")" : "";
+  $("localCount").textContent = String(o.modules.length);
+  $("localCount").hidden = $("localHint").hidden = !o.modules.length;
+  $("localHint").textContent = "另选了 " + o.modules.length + " 项本机检测，每轮只测一次。";
+  $("localRisk").hidden = !o.modules.includes("securityCheck");
+  if (!cfg.offlineTools)
+    $("localRisk").textContent = "首次检测会从 GitHub 安装本机纯净度工具，并向第三方查询当前公网 IP。";
+  $("install").hidden = cfg.offlineTools || !(n || o.modules.some((key) => key !== "securityCheck"));
+  $("destOption").hidden = !o.modules.includes("nt3");
+  $("nearbyOption").hidden = !o.modules.includes("speedtest");
+  $("onlyLocal").disabled = !o.modules.length;
+  $("samples").disabled = !o.echo;
+  $("recover").disabled = !o.echo || o.samples !== 1;
+  $("retry").disabled = !n || grouped;
+  $("websiteSummary").textContent = !n ? "勾选网站或分组后，会自动开启网站检测。"
+    : grouped ? "已选 " + n + " 组，将检测组内所有网站。"
+    : "已选 " + n + " / " + cfg.globe.length + " 项。清空后会关闭网站检测。";
+  const selected = [
+    o.echo && "出口 IP",
+    o.nodeSecurity && "IP 纯净度",
+    n && (grouped ? n + " 组网站" : n + " 个网站"),
+    o.routes.length && "节点线路",
+    o.modules.length && "本机 " + o.modules.length + " 项",
+  ].filter(Boolean);
+  const summary = selected.join("  ·  ") || "请至少选择一项检测";
+  if ($("picks") && !$("settings").open) $("picks").textContent = summary;
+  $("choiceSummary").textContent = summary;
+  $("choiceSummary").title = summary;
+  $("applySettings").disabled = !selected.length;
 }
 async function run(scope) {
   if (inFlight || busy()) return;
   const o = getOpts();
   if (!o.families.length) return toast("请至少勾选 IPv4 或 IPv6");
+  if (scope !== "local" && !o.echo && !o.sites.length && !o.groups.length && !o.routes.length && !o.modules.length)
+    return openSettings();
+  if (scope !== "local" && o.routes.length && (scope !== "selected" || chosen.size !== 1))
+    return toast("检查沿途线路时，请只勾选一个节点，再点「检测所选」。");
+  if (scope === "live" && o.nodeSecurity)
+    return toast("检测 IP 纯净度请点「检测所选」或「检测全部」。");
   if (scope === "selected" && !chosen.size) return toast("请先勾选节点");
   if (scope === "local") {
+    o.sites = [];
+    o.groups = [];
+    o.echo = false;
     o.routes = [];
+    o.nodeSecurity = false;
     o.interval = 0;
   }
   if (
@@ -314,6 +466,7 @@ async function run(scope) {
     if (e) return toast(e);
     if (scope === "local" || (!o.sites.length && !o.groups.length && !o.echo && !o.routes.length))
       tab = "local";
+    else if (o.nodeSecurity) tab = "security";
     else if (!o.sites.length && !o.groups.length) tab = "ips";
     else tab = "matrix";
     $("search").value = $("status").value = $("site").value = $("family").value = "";
@@ -370,7 +523,7 @@ const duration = (sec) => {
     .join(":");
 };
 function updateClock() {
-  const active = data.phase === "running" || data.phase === "stopping";
+  const active = ["preparing", "running", "stopping"].includes(data.phase);
   if (data.version !== latestVersion) {
     latestVersion = data.version;
     lastTick = performance.now();
@@ -385,7 +538,7 @@ function updateClock() {
     (data.round > 1 ? " · 第 " + data.round + " 轮" : "") +
     online +
     time;
-  if (!offline && active && data.total) {
+  if (!offline && active && data.total && data.phase !== "preparing") {
     const queue = Math.max(0, data.total - data.count - doing),
       workers = data.options.workers || 1;
     const estimate =
@@ -432,6 +585,87 @@ function cell(x, full = false) {
     .join(" · ");
   return `<span class="pill ${z} ${x.kind === "CDN" ? "cdn" : ""}" title="${esc(tip)}">${esc(full ? s : v || s)}</span>${!full && v ? `<small>${esc(s)}</small>` : ""}`;
 }
+function stackViews(node, family = "") {
+  const stacks = Object.entries(node.stacks);
+  if (!stacks.length) stacks.push(["", null]);
+  return stacks
+    .filter(([f]) => !f || !family || family === f)
+    .map(([f, s]) => {
+      const checks = s?.checks || [];
+      return {
+        f, s, checks,
+        ips: uniq(s?.samples || []),
+        sites: new Map(checks.map((item) => [item.name, item])),
+      };
+    });
+}
+function addresses(views, pending) {
+  return views.map(({ f, s, ips }) => {
+    const ip = ips[0] || (s ? (data.options?.echo === false ? "未采样" : "未确认") : pending);
+    const tip = [f && "IPv" + f, ...ips, s?.binding, s?.error].filter(Boolean).join(" · ");
+    const extra = ips.length > 1 ? `<small>+${ips.length - 1}</small>` : "";
+    return `<span class="address" data-family="${f}" title="${esc(tip || pending)}">${f ? fam(f) : ""}<span class="addr">${esc(ip)}</span>${extra}</span>`;
+  }).join("");
+}
+function pair(views, render) {
+  const values = views.map(render);
+  if (values.length === 1) return values[0];
+  if (values[0] === values[1])
+    return `<span class="same" title="IPv4 和 IPv6 结果相同">${values[0]}</span>`;
+  return values.map((value, i) =>
+    `<span class="byFamily" data-family="${views[i].f}">${fam(views[i].f)}${value}</span>`
+  ).join("");
+}
+function plain(value) {
+  if (value === null || value === undefined || value === "") return '<span class="dim">—</span>';
+  return `<span class="brief" title="${esc(value)}">${esc(value)}</span>`;
+}
+function riskLabel(sec) {
+  if (sec.status === "observed") {
+    if (sec.basis === "first") return "已测 · 首个 IP";
+    if (sec.basis === "single") return "已测 · 单次回显";
+  }
+  return riskState[sec.status] || "待核对";
+}
+function riskCell({ s }, pending) {
+  const sec = s?.security;
+  if (!sec) return plain(s ? "未选" : pending);
+  const verified = sec.status === "observed";
+  const changed = verified && ["first", "single"].includes(sec.basis);
+  const tip = [changed && sec.referenceIP, sec.note].filter(Boolean).join(" · ");
+  return `<span class="pill ${changed ? "sampled" : verified ? "reportReady" : "other"}" title="${esc(tip)}">${esc(riskLabel(sec))}</span>`;
+}
+function columnsForNode(views, n, cols, pending) {
+  const field = (render) => `<td>${pair(views, render)}</td>`;
+  const value = (get) => field((view) => plain(get(view)));
+  if (tab === "security") {
+    return field((v) => riskCell(v, pending))
+      + ["fraud", "abuse", "proxy", "usage"].map((key) => value(({ s }) => s?.security?.fields?.[key])).join("")
+      + value(({ s }) => s?.security?.contacted)
+      + value(({ s }) => s?.error || s?.binding || n.error);
+  }
+  if (tab === "ips") {
+    return value(({ s }) => s?.binding || pending)
+      + value(({ s, ips }) => ips.map((ip) => ip + " ×" + s.samples.filter((x) => x === ip).length).join(" / "))
+      + value(({ s }) => {
+        const ms = s?.before?.ms ?? s?.firstSample?.ms ?? s?.after?.ms;
+        return ms == null ? "" : ms + " ms";
+      })
+      + value(({ f }) => uniq(n.previous?.[f] || []).join(" / "))
+      + value(({ s }) => s ? "域名 " + s.contacted + " · 未解析 " + s.dnsFailed : "")
+      + value(({ s }) => s?.error || n.error);
+  }
+  if (!views.some((v) => v.checks.length)) {
+    const message = pair(views, ({ s }) =>
+      plain(n.state === "queued" ? pending : n.error || s?.error || (s ? "本轮未选平台" : pending)));
+    return `<td colspan="${Math.max(1, cols.length)}" class="muted">${message}</td>`;
+  }
+  return cols.map((name) => field(({ sites, s }) => {
+    const check = sites.get(name);
+    if (!check && s?.error) return `<span class="dim" title="${esc(s.error)}">—</span>`;
+    return cell(check);
+  })).join("");
+}
 function draw() {
   const all = data.rows,
     done = all.filter((r) => r.state === "done");
@@ -470,7 +704,7 @@ function draw() {
     ["本轮已测节点", data.count, "/ " + (data.total || all.length)],
     ["IPv4 出口", ipv(4), "个地址"],
     ["IPv6 出口", ipv(6), "个地址"],
-    ["有地区的返回", valid.length, "/ " + records.filter((x) => x.kind !== "CDN").length],
+    ["返回地区的结果", valid.length, "/ " + records.filter((x) => x.kind !== "CDN").length],
     [
       "多出口节点",
       done.filter((n) => Object.values(n.stacks).some((s) => uniq(s.samples).length > 1)).length,
@@ -481,13 +715,13 @@ function draw() {
     .join("");
   $("msg").textContent =
     data.message ||
-    (data.when ? "检测时间  " + data.when : "检测时无需切换节点。点击「检测项目」配置要查询的网站。");
+    (data.when ? "检测时间  " + data.when : "点击右上角「检测设置」选择要测的内容，再点「检测所选」或「检测全部」。");
   $("profile").textContent = offline
     ? data.engine
     : `订阅 ${all.filter((n) => n.id).length} 个节点　·　已过滤 ${data.skipped} 条信息　·　TUN ${data.tun ? "开" : "关"}`;
   $("lc").textContent = Object.keys(data.local).length || "";
   updateClock();
-  for (const id of ["configure", "reload", "v4", "v6", "workers", "gap", "live", "subset", "export"])
+  for (const id of ["configure", "quickSecurity", "quickWeb", "reload", "v4", "v6", "workers", "gap", "live", "subset", "export"])
     $(id).disabled = busy();
   for (const id of ["start", "stop"]) $(id).hidden = id === "start" ? busy() : !busy();
   $("stop").disabled = data.phase === "stopping";
@@ -495,117 +729,78 @@ function draw() {
   document
     .querySelectorAll("[data-tab]")
     .forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  const local = tab === "local";
+  const local = tab === "local", security = tab === "security";
+  $("status").hidden = security;
   $("scroller").hidden = local;
   $("localPanel").hidden = !local;
   document.querySelector(".filters").hidden = local;
-  $("legend").hidden = local;
+  $("legend").hidden = local || security || tab === "ips";
   if (local) {
     $("localPanel").innerHTML =
-      "<h3>本机 · 与节点结果分开保存</h3><p>由当前电脑发起，实际出口受 TUN 和系统路由影响。此处无法证明从代理服务器发起的真实回程。</p>" +
+      "<h3>这台电脑的检测结果</h3><p>每轮只检测一次，结果取决于电脑当前的网络。</p>" +
       (Object.entries(data.local)
         .map(
           ([k, v]) =>
             `<details open><summary>${esc(cfg.modules[k])}</summary><pre>${esc(v)}</pre></details>`,
         )
-        .join("") || "<p>尚无记录。在「检测项目」选中本机诊断模块后运行。</p>");
-    $("foot").textContent = "本机结果不归入订阅节点";
+        .join("") || (offline || busy() ? "<p>暂无本机检测结果。</p>" :
+          '<button class="sub" id="openLocal">选择本机检测项目</button>'));
+    if ($("openLocal")) $("openLocal").onclick = () => openSettings("local");
+    $("foot").textContent = "本机检测不会切换订阅节点";
     return;
   }
   const matrix = tab === "matrix";
   $("site").hidden = !matrix;
   const cols = site && matrix ? [site] : columns;
   $("head").innerHTML =
-    `<tr><th class="pin">${offline ? "" : '<input id="checkall" type="checkbox" aria-label="选择可见节点">'} 节点名称</th><th class="ip">出口回显</th>` +
-    (matrix
+    `<tr><th class="pin">${offline ? "" : '<input id="checkall" type="checkbox" aria-label="选择可见节点">'} 节点名称</th><th class="ip">出口 IP</th>` +
+    (security
+      ? "<th>纯净度报告</th><th>欺诈得分</th><th>滥用得分</th><th>代理标记</th><th>使用类型</th><th>连接域名</th><th>出口核对</th>"
+      : matrix
       ? cols.length
         ? cols.map((x) => `<th>${esc(x)}</th>`).join("")
         : "<th>平台检测</th>"
       : "<th>前后核对</th><th>所有采样 · 次数</th><th>响应</th><th>上一轮</th><th>连接</th><th>备注</th>") +
     "</tr>";
-  const found = [],
-    rows = [];
-  for (const n of all
-    .slice()
-    .sort((a, b) => (Number(!a.id) === Number(!b.id) ? a.id - b.id : !a.id ? -1 : 1))) {
-    const real = Object.entries(n.stacks),
-      pairs = real.length ? real : [["", null]];
-    for (const [f, s] of pairs) {
-      if (f && selectedFam && f !== selectedFam) continue;
-      const entries = s?.checks || [],
-        map = new Map(entries.map((x) => [x.name, x])),
-        values = site && matrix ? [map.get(site)].filter(Boolean) : entries;
-      const ips = uniq(s?.samples || []);
-      if (
-        query &&
-        ![n.name, n.protocol, ...ips, ...values.flatMap((x) => [x.name, x.region])]
-          .join(" ")
-          .toLowerCase()
-          .includes(query)
-      )
-        continue;
-      if (
-        status &&
-        !(status === "dynamic"
-          ? ips.length > 1
-          : status === "error"
-            ? n.error || s?.error || values.some((x) => level(x) === "other")
-            : values.some((x) =>
-                status === "region"
-                  ? x.region && x.kind !== "CDN"
-                  : status === "missing"
-                    ? !x.region
-                    : level(x) === status,
-              ))
-      )
-        continue;
-      if (n.id) found.push(n.id);
-      let boxes =
-        offline || !n.id
-          ? ""
-          : `<input type="checkbox" aria-label="选择 ${esc(n.name)}" ${chosen.has(n.id) ? "checked" : ""}>`;
-      let pending =
-        n.state === "queued" && n.awaitingRecovery
-          ? "待补测"
-          : n.state === "busy" && n.rechecked
-            ? "补测中"
-            : n.error || states[n.state];
-      let ip =
-        ips[0] ||
-        (n.state === "queued"
-          ? pending
-          : s
-            ? data.options?.echo === false
-              ? "未采样"
-              : "未确认"
-            : pending);
-      let addr = `${f ? fam(f) : ""}<span class="addr">${esc(ip)}</span>${ips.length > 1 ? ` <small>+${ips.length - 1}</small>` : ""}`;
-      let content = "";
-      if (matrix) {
-        if (!entries.length)
-          content = `<td colspan="${Math.max(1, cols.length)}" class="muted">${esc(n.state === "queued" ? pending : n.error || s?.error || (s ? "本轮未选平台" : pending))}</td>`;
-        else content = cols.map((k) => `<td>${cell(map.get(k))}</td>`).join("");
-      } else {
-        content = [
-          s?.binding || pending,
-          ips.map((ip) => ip + " ×" + s.samples.filter((x) => x === ip).length).join("  /  "),
-          s?.before?.ms ? s.before.ms + " ms" : "",
-          uniq(n.previous?.[f] || []).join(" / "),
-          s ? "域名 " + s.contacted + " · 未解析 " + s.dnsFailed : "",
-          s?.error || n.error,
-        ]
-          .map((x) => `<td>${esc(x || "—")}</td>`)
-          .join("");
-      }
-      rows.push(
-        `<tr tabindex="0" data-id="${n.id}"><td class="pin">${boxes}<small>${n.id || "●"}</small><span class="label" title="${esc(n.name)}">${esc(n.name)}</span></td><td class="ip" title="${esc(s?.error || s?.binding || pending)}">${addr}</td>${content}</tr>`,
-      );
-    }
+  const found = [], rows = [];
+  for (const n of all.slice().sort((a, b) => a.id - b.id)) {
+    const views = stackViews(n, selectedFam);
+    // Search within a family, but keep the other result beside a match for comparison.
+    if (!views.some(({ s, sites, ips, checks }) => {
+      const values = site && matrix ? [sites.get(site)].filter(Boolean) : checks;
+      if (query && ![
+        n.name, n.protocol, ...ips, ...(security ? [s?.security?.report] : []),
+        ...values.flatMap((x) => [x.name, x.region]),
+      ].join(" ").toLowerCase().includes(query)) return false;
+      if (security || !status) return true;
+      if (status === "dynamic") return ips.length > 1;
+      if (status === "error") return n.error || s?.error || values.some((x) => level(x) === "other");
+      return values.some((x) =>
+        status === "region" ? x.region && x.kind !== "CDN" :
+        status === "missing" ? !x.region : level(x) === status);
+    })) continue;
+    if (n.id) found.push(n.id);
+    const boxes = offline || !n.id ? "" :
+      `<input type="checkbox" aria-label="选择 ${esc(n.name)}" ${chosen.has(n.id) ? "checked" : ""}>`;
+    const pending =
+      n.state === "queued" && n.awaitingRecovery ? "待补测" :
+      n.state === "busy" && n.rechecked ? "补测中" :
+      n.error ? "异常" : states[n.state];
+    rows.push(
+      `<tr tabindex="0" data-id="${n.id}"><td class="pin">${boxes}<small>${n.id || "●"}</small><span class="label" title="${esc(n.name)}">${esc(n.name)}</span></td>` +
+      `<td class="ip" title="${esc(n.error || "")}">${addresses(views, pending)}</td>` +
+      columnsForNode(views, n, cols, pending) + "</tr>",
+    );
   }
   visible = uniq(found);
   $("body").innerHTML = rows.join("");
   $("empty").hidden = !!rows.length;
-  $("foot").textContent = `显示 ${rows.length} 行　·　${cols.length} 个平台　·　Region 空白表示未返回`;
+  const countLabel = `显示 ${rows.length} 个节点`;
+  $("foot").textContent = matrix
+    ? countLabel + `　·　${cols.length} 个平台　·　相同结果合并显示`
+    : countLabel + "　·　点击节点查看详情";
+  if (security)
+    $("foot").textContent = countLabel + "　·　按首次有效回显检测，空白表示没有数据。不含 DNS 黑名单。";
   if (!offline) {
     const c = $("checkall");
     c.checked = !!visible.length && visible.every((i) => chosen.has(i));
@@ -615,6 +810,25 @@ function draw() {
       draw();
     };
   }
+}
+function platformDetails(views) {
+  const names = uniq(views.flatMap(({ checks }) => checks.map((x) => x.name)));
+  if (!names.length) return "";
+  const rows = names.map((name) => {
+    const field = (render) => "<td>" + pair(views, ({ sites }) => {
+      const x = sites.get(name);
+      return x ? render(x) : '<span class="dim">—</span>';
+    }) + "</td>";
+    return "<tr><td>" + esc(name) + "</td>"
+      + field((x) => cell(x, true))
+      + field((x) => esc(x.kind === "Region" ? displayRegion(x.region) || "—" : "—"))
+      + field((x) => esc(x.kind === "CDN" ? x.region || "—" : "—"))
+      + field((x) => esc(x.unlock_type || "—"))
+      + field((x) => esc([x.status, x.info, x.error, x.first_status ? "首次超时后重试" : ""].filter(Boolean).join(" · ")))
+      + "</tr>";
+  });
+  return "<h3>网站解锁</h3><table><thead><tr><th>平台</th><th>可用状态</th><th>Region</th><th>CDN</th><th>解锁类型</th><th>原始状态和返回信息</th></tr></thead><tbody>"
+    + rows.join("") + "</tbody></table>";
 }
 function detail(id) {
   const n = data.rows.find((v) => v.id === id);
@@ -631,18 +845,22 @@ function detail(id) {
     .filter(Boolean)
     .join("   /   ");
   let html = n.error ? `<p>${esc(n.error)}</p>` : "";
+  const views = stackViews(n);
+  if (Object.keys(n.stacks).length)
+    html += `<div class="detailAddresses">${addresses(views, "未确认")}</div>`;
   for (const [f, s] of Object.entries(n.stacks)) {
-    const ips = uniq(s.samples).join("  /  ") || "无已验证地址";
-    html += `<h3>${fam(f)} ${esc(ips)}</h3><div class="route">${esc(s.binding)}　·　前 ${esc(s.before.ip || "—")}　·　后 ${esc(s.after.ip || "—")}<p>${esc(s.strict ? "按目标地址族连接" : "按现有规则分流，实际地址族可能不同")}　·　已连接 ${s.contacted} 个目标　·　解析失败 ${s.dnsFailed}　${esc(s.error)}</p></div>`;
-    if (s.checks.length) {
-      html +=
-        "<table><thead><tr><th>平台</th><th>可用状态</th><th>Region</th><th>CDN</th><th>解锁类型</th><th>原始状态和返回信息</th></tr></thead><tbody>";
-      for (const x of s.checks) {
-        html += `<tr><td>${esc(x.name)}</td><td>${cell(x, true)}</td><td>${x.kind === "Region" ? esc(displayRegion(x.region) || "—") : "—"}</td><td>${x.kind === "CDN" ? esc(x.region || "—") : "—"}</td><td>${esc(x.unlock_type || "—")}</td><td>${esc([x.status, x.info, x.error, x.first_status ? "首次超时后重试" : ""].filter(Boolean).join(" · "))}</td></tr>`;
-      }
-      html += "</tbody></table>";
+    const samples = uniq(s.samples).join(" / ");
+    html += `<h3>${fam(f)} 出口记录</h3><div class="route">${samples ? "全部采样　" + esc(samples) + "<br>" : ""}` +
+      `${esc(s.binding)}　·　前 ${esc(s.before.ip || "—")}　·　后 ${esc(s.after.ip || "—")}<p>${esc(s.strict ? "按目标地址族连接" : "按现有规则分流，实际地址族可能不同")}　·　已连接 ${s.contacted} 个目标　·　解析失败 ${s.dnsFailed}　${esc(s.error)}</p></div>`;
+    if (s.security) {
+      const q = s.security;
+      html += `<h3>${fam(f)} IP 纯净度 · ${esc(riskLabel(q))}</h3>`;
+      if (q.referenceIP) html += `<div>查询 IP　<span class="addr">${esc(q.referenceIP)}</span></div>`;
+      html += `<p>${esc(q.note)}</p>`;
+      if (q.report) html += `<pre class="riskText">${esc(q.report)}</pre>`;
     }
   }
+  html += platformDetails(views);
   for (const [tool, text] of Object.entries(n.routes))
     html += `<h3>本机到节点入口 · ${esc(tool)}</h3><pre>${esc(text)}</pre>`;
   $("detailbody").innerHTML = html
